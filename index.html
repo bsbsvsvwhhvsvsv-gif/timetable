@@ -456,7 +456,7 @@
 امال اجتماعيات الثاني والثالث أ و ب 20 حصة
 امل اجتماعيات الاول أ و ب و ج 18 حصة</textarea>
       <div class="hint-note">
-        صيغة الكتابة بكل سطر: <b>اسم المدرسة/المدرس المادة المراحل/الشعب عدد الحصص</b> — مثلاً:
+        صيغة الكتابة بكل سطر: <b>اسم المدرس المادة المراحل/الشعب عدد الحصص</b> — مثلاً:
         <b>امال اجتماعيات الثاني والثالث أ و ب 23 حصة</b> أو <b>امل اجتماعيات اول وثاني وثالث أ و ب 15 حصة</b>.
       </div>
     </div>
@@ -654,36 +654,34 @@
 
       const allowedClassIndices = matchTargetClasses(line, allClasses);
 
-      // إزالة كلمات التفرغ والحصص والمراحل والشعب والأيام مع الإبقاء على اسم المدرس والمادة
-      let cleaned = line
-        .replace(/\d+\s*(حصة|حصص)?/g, ' ')
-        .replace(/(تفرغ|عطلة|إجازة|بدون|تعارض|وزع|رتب|بشكل|متوازن|على|الشعب|و|أو|اول|الأول|ثاني|الثاني|ثالث|الثالث|رابع|الرابع|خامس|الخامس|سادس|السادس|أ|ب|ج|د|هـ|ه|و|الف|باء|جيم|دال|هاء|واو)/g, ' ');
-      DAYS.forEach(d => { cleaned = cleaned.split(d).join(' '); });
-
-      const tokens = cleaned.split(/[\s،,-]+/).map(p => p.trim()).filter(Boolean);
-
+      // البحث عن المادة أولاً من النص الأصلي حتى لا تضيع أبداً
       let subject = "";
-      let name = "";
-
-      // البحث عن مادة معروفة ضمن الكلمات
-      for (let i = 0; i < tokens.length; i++) {
-        const normTok = normalizeArabic(tokens[i]);
-        const matchedSub = KNOWN_SUBJECTS.find(ks => normalizeArabic(ks) === normTok);
-        if (matchedSub) {
-          subject = tokens[i];
-          tokens.splice(i, 1);
+      const rawWords = line.split(/[\s،,-]+/).map(w => w.trim()).filter(Boolean);
+      for (let i = 0; i < rawWords.length; i++) {
+        const normW = normalizeArabic(rawWords[i]);
+        const foundSub = KNOWN_SUBJECTS.find(ks => normalizeArabic(ks) === normW);
+        if (foundSub) {
+          subject = rawWords[i];
           break;
         }
       }
 
-      if (tokens.length > 0) {
-        name = tokens[0];
+      // إزالة كلمات التفرغ والحصص والمراحل والشعب والأيام والأرقام لاستخراج اسم المدرس بدقة
+      let cleaned = line
+        .replace(/\d+\s*(حصة|حصص)?/g, ' ')
+        .replace(/\b\d+\b/g, ' ')
+        .replace(/(تفرغ|عطلة|إجازة|بدون|تعارض|وزع|رتب|بشكل|متوازن|على|الشعب|و|أو|اول|الأول|ثاني|الثاني|ثالث|الثالث|رابع|الرابع|خامس|الخامس|سادس|السادس|أ|ب|ج|د|هـ|ه|و|الف|باء|جيم|دال|هاء|واو)/g, ' ');
+      DAYS.forEach(d => { cleaned = cleaned.split(d).join(' '); });
+
+      const remainingTokens = cleaned
+        .split(/[\s،,-]+/)
+        .map(p => p.trim())
+        .filter(p => p && !/^\d+$/.test(p) && normalizeArabic(p) !== normalizeArabic(subject));
+
+      const name = remainingTokens[0] || "مدرس";
+      if (!subject) {
+        subject = remainingTokens[1] || "مادة";
       }
-      if (!subject && tokens.length > 1) {
-        subject = tokens[1];
-      }
-      if (!name) name = "مدرس";
-      if (!subject) subject = "مادة";
 
       items.push({
         name,
@@ -740,7 +738,6 @@
             const cellKey = `${rIdx}_${cIdx}`;
             if (occupied.has(cellKey)) return;
 
-            // منع تعارض المدرس نفسه بنفس الحصة في أكثر من شعبة
             const sameSlotTeacherBusy = Array.from({ length: classes.length }, (_, k) => {
               const tdTeach = row.querySelector(`.c-teach[data-c="${k}"]`);
               return tdTeach && tdTeach.textContent === teacher.name;
@@ -751,14 +748,12 @@
               return;
             }
 
-            // منع تكدس نفس المدرس في نفس الشعبة بنفس اليوم
             const sameDaySameClassCount = rows.reduce((acc, r) => {
               if (r.getAttribute('data-day') !== day) return acc;
               const tdT = r.querySelector(`.c-teach[data-c="${cIdx}"]`);
               return acc + (tdT && tdT.textContent === teacher.name ? 1 : 0);
             }, 0);
 
-            // منع تكرار نفس المادة بنفس الحصة في شعب متعددة قدر الإمكان
             const samePeriodSubjectCount = Array.from({ length: classes.length }, (_, k) => {
               const tdSub = row.querySelector(`.c-subj[data-c="${k}"]`);
               return tdSub && tdSub.textContent === teacher.subject ? 1 : 0;
@@ -784,26 +779,25 @@
         if (!candidates.length) break;
 
         candidates.sort((a, b) => {
-          // 1. توزيع متساوٍ على أيام الأسبوع حتى ما تتكدس الحصص بيوم واحد
           if (a.dayCount !== b.dayCount) return a.dayCount - b.dayCount;
-          // 2. عدم تكرار نفس المدرس في نفس اليوم ونفس الشعبة
           if (a.sameDaySameClassCount !== b.sameDaySameClassCount) {
             return a.sameDaySameClassCount - b.sameDaySameClassCount;
           }
-          // 3. توزيع متساوٍ على الشعب المحددة
           if (a.clsCount !== b.clsCount) return a.clsCount - b.clsCount;
-          // 4. تنويع المواد بنفس الحصة
           if (a.samePeriodSubjectCount !== b.samePeriodSubjectCount) {
             return a.samePeriodSubjectCount - b.samePeriodSubjectCount;
           }
-          // 5. تنويع أرقام الحصص
           if (a.period !== b.period) return a.period - b.period;
           return ((a.rIdx + a.cIdx + teacher.id) % 5) - ((b.rIdx + b.cIdx + teacher.id) % 5);
         });
 
         const pick = candidates[0];
-        pick.row.querySelector(`.c-subj[data-c="${pick.cIdx}"]`).textContent = teacher.subject;
-        pick.row.querySelector(`.c-teach[data-c="${pick.cIdx}"]`).textContent = teacher.name;
+        const subjCell = pick.row.querySelector(`.c-subj[data-c="${pick.cIdx}"]`);
+        const teachCell = pick.row.querySelector(`.c-teach[data-c="${pick.cIdx}"]`);
+        if (subjCell && teachCell) {
+          subjCell.textContent = String(teacher.subject);
+          teachCell.textContent = String(teacher.name);
+        }
         occupied.add(`${pick.rIdx}_${pick.cIdx}`);
 
         teacher.rem--;
