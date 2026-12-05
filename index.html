@@ -324,19 +324,25 @@
     @media print {
       @page {
         size: A4 landscape;
-        margin: 4mm;
+        margin: 3mm;
+      }
+      * {
+        position: static !important;
+        float: none !important;
+        box-shadow: none !important;
       }
       html, body {
-        width: 100%;
-        height: auto;
+        width: 100% !important;
+        height: auto !important;
+        min-height: 0 !important;
         margin: 0 !important;
         padding: 0 !important;
         background: #fff !important;
       }
       .page {
         display: block !important;
-        max-width: 100% !important;
         width: 100% !important;
+        max-width: none !important;
         margin: 0 !important;
         padding: 0 !important;
       }
@@ -351,20 +357,24 @@
         padding: 0 !important;
         margin: 0 !important;
         background: transparent !important;
-        box-shadow: none !important;
         page-break-before: avoid !important;
         page-break-after: avoid !important;
         break-before: avoid !important;
         break-after: avoid !important;
       }
       .table-wrap {
-        overflow: visible !important;
+        display: block !important;
         width: 100% !important;
+        overflow: visible !important;
+        margin: 0 !important;
+        padding: 0 !important;
       }
       #scheduleSheet {
+        display: block !important;
         min-width: 0 !important;
         width: 100% !important;
         max-width: 100% !important;
+        margin: 0 !important;
         border-radius: 0 !important;
         page-break-inside: avoid !important;
         break-inside: avoid !important;
@@ -374,17 +384,17 @@
       .sheet-title {
         font-size: 0.92rem !important;
         padding: 4px 6px !important;
-        line-height: 1.25 !important;
+        line-height: 1.2 !important;
       }
       .sheet-sub {
         font-size: 0.72rem !important;
-        padding: 3px 6px !important;
-        line-height: 1.2 !important;
+        padding: 2.5px 6px !important;
+        line-height: 1.15 !important;
       }
       .sheet-foot {
         font-size: 0.7rem !important;
         padding: 3px 6px !important;
-        line-height: 1.2 !important;
+        line-height: 1.15 !important;
       }
       table.grid-table {
         font-size: 0.52rem !important;
@@ -393,7 +403,7 @@
       table.grid-table th,
       table.grid-table td {
         padding: 1.5px 1px !important;
-        line-height: 1.15 !important;
+        line-height: 1.12 !important;
         height: auto !important;
         -webkit-print-color-adjust: exact;
         print-color-adjust: exact;
@@ -401,6 +411,8 @@
       .col-day {
         width: 18px !important;
         font-size: 0.56rem !important;
+        writing-mode: vertical-rl !important;
+        transform: rotate(180deg) !important;
       }
       .col-period {
         width: 16px !important;
@@ -738,7 +750,7 @@
 
     pool.forEach(teacher => {
       let guard = 0;
-      while (teacher.rem > 0 && guard < 3000) {
+      while (teacher.rem > 0 && guard < 4000) {
         guard++;
 
         const candidates = [];
@@ -751,6 +763,7 @@
             const cellKey = `${rIdx}_${cIdx}`;
             if (occupied.has(cellKey)) return;
 
+            // منع تعارض المدرس نفسه بنفس الحصة في أكثر من شعبة
             const sameSlotTeacherBusy = Array.from({ length: classes.length }, (_, k) => {
               const tdTeach = row.querySelector(`.c-teach[data-c="${k}"]`);
               return tdTeach && tdTeach.textContent === teacher.name;
@@ -761,7 +774,14 @@
               return;
             }
 
-            const sameDaySameClassCount = rows.reduce((acc, r) => {
+            // حساب عدد مرات تكرار نفس المادة أو نفس المدرس في نفس الشعبة وبنفس اليوم
+            const sameDaySameClassSubjectCount = rows.reduce((acc, r) => {
+              if (r.getAttribute('data-day') !== day) return acc;
+              const tdS = r.querySelector(`.c-subj[data-c="${cIdx}"]`);
+              return acc + (tdS && normalizeArabic(tdS.textContent) === normalizeArabic(teacher.subject) ? 1 : 0);
+            }, 0);
+
+            const sameDaySameClassTeacherCount = rows.reduce((acc, r) => {
               if (r.getAttribute('data-day') !== day) return acc;
               const tdT = r.querySelector(`.c-teach[data-c="${cIdx}"]`);
               return acc + (tdT && tdT.textContent === teacher.name ? 1 : 0);
@@ -769,7 +789,7 @@
 
             const samePeriodSubjectCount = Array.from({ length: classes.length }, (_, k) => {
               const tdSub = row.querySelector(`.c-subj[data-c="${k}"]`);
-              return tdSub && tdSub.textContent === teacher.subject ? 1 : 0;
+              return tdSub && normalizeArabic(tdSub.textContent) === normalizeArabic(teacher.subject) ? 1 : 0;
             }).reduce((a, b) => a + b, 0);
 
             const dayCount = teacher.dayLoad[day] || 0;
@@ -783,7 +803,8 @@
               period,
               dayCount,
               clsCount,
-              sameDaySameClassCount,
+              sameDaySameClassSubjectCount,
+              sameDaySameClassTeacherCount,
               samePeriodSubjectCount
             });
           });
@@ -792,14 +813,23 @@
         if (!candidates.length) break;
 
         candidates.sort((a, b) => {
-          if (a.dayCount !== b.dayCount) return a.dayCount - b.dayCount;
-          if (a.sameDaySameClassCount !== b.sameDaySameClassCount) {
-            return a.sameDaySameClassCount - b.sameDaySameClassCount;
+          // 1. إبعاد نفس المادة عن نفس الشعبة في نفس اليوم
+          if (a.sameDaySameClassSubjectCount !== b.sameDaySameClassSubjectCount) {
+            return a.sameDaySameClassSubjectCount - b.sameDaySameClassSubjectCount;
           }
+          // 2. إبعاد نفس المدرس عن نفس الشعبة في نفس اليوم
+          if (a.sameDaySameClassTeacherCount !== b.sameDaySameClassTeacherCount) {
+            return a.sameDaySameClassTeacherCount - b.sameDaySameClassTeacherCount;
+          }
+          // 3. توزيع متساوٍ على أيام الأسبوع
+          if (a.dayCount !== b.dayCount) return a.dayCount - b.dayCount;
+          // 4. توزيع متساوٍ على الشعب المحددة
           if (a.clsCount !== b.clsCount) return a.clsCount - b.clsCount;
+          // 5. تنويع المواد بنفس الحصة
           if (a.samePeriodSubjectCount !== b.samePeriodSubjectCount) {
             return a.samePeriodSubjectCount - b.samePeriodSubjectCount;
           }
+          // 6. تنويع أرقام الحصص
           if (a.period !== b.period) return a.period - b.period;
           return ((a.rIdx + a.cIdx + teacher.id) % 5) - ((b.rIdx + b.cIdx + teacher.id) % 5);
         });
@@ -827,7 +857,7 @@
     if (unplaced.length > 0) {
       statusNote = `<div class="warn" style="margin-top:6px;">تنبيه: بقيت حصص غير موزعة لأن الشعب المحددة أو أيام التفرغ لم تكفِ لعدد الحصص المطلوب: ${unplaced.map(u => `${esc(u.name)} (${u.rem})`).join('، ')}.</div>`;
     } else if (emptySlots > 0) {
-      statusNote = `<div class="ok" style="margin-top:6px;">✔ تم توزيع جميع الحصص المطلوبة (${totalRequested}) بانتظام على الأيام والشعب المحددة بدون تكدس أو تعارض، وبقيت ${emptySlots} خانة فارغة لعدم إدخال حصص لها.</div>`;
+      statusNote = `<div class="ok" style="margin-top:6px;">✔ تم توزيع جميع الحصص المطلوبة (${totalRequested}) بانتظام وإبعاد المواد والمدرّسين عن تكرار نفس اليوم والشعبة، وبقيت ${emptySlots} خانة فارغة لعدم إدخال حصص لها.</div>`;
     } else {
       statusNote = `<div class="ok" style="margin-top:6px;">✔ تم تعبئة وتوزيع جميع حصص الجدول (${totalSlots} خانة) بانتظام وتوازن بدون أي تعارض.</div>`;
     }
@@ -864,7 +894,7 @@
   <meta charset="utf-8">
   <style>
     @page { size: A4 landscape; margin: 4mm; }
-    html, body {
+    body {
       direction: rtl;
       text-align: right;
       font-family: Tahoma, Arial, sans-serif;
@@ -874,6 +904,7 @@
       color: ${cellColor};
     }
     .sheet-title {
+      direction: rtl;
       background: ${bannerBg};
       color: ${bannerColor};
       text-align: center;
@@ -883,6 +914,7 @@
       border: 2px solid ${dayBorder};
     }
     .sheet-sub {
+      direction: rtl;
       background: ${headerBg};
       color: ${headerColor};
       text-align: center;
@@ -894,6 +926,7 @@
       border-bottom: 1.5px solid ${dayBorder};
     }
     .sheet-foot {
+      direction: rtl;
       background: ${headerBg};
       color: ${headerColor};
       text-align: center;
@@ -912,7 +945,12 @@
       color: ${cellColor};
       border: 2px solid ${dayBorder};
     }
+    tr {
+      direction: rtl;
+    }
     th, td {
+      direction: rtl;
+      unicode-bidi: isolate;
       border-top: 1px solid ${rowBorder};
       border-bottom: 1px solid ${rowBorder};
       border-left: 1px solid ${rowBorder};
