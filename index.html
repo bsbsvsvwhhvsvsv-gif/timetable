@@ -324,7 +324,7 @@
     @media print {
       @page {
         size: A4 landscape;
-        margin: 2.5mm;
+        margin: 2mm;
       }
       html, body {
         width: 100% !important;
@@ -377,41 +377,43 @@
         print-color-adjust: exact;
       }
       .sheet-title {
-        font-size: 1.1rem !important;
-        padding: 6px 8px !important;
-        line-height: 1.25 !important;
+        font-size: 0.92rem !important;
+        padding: 3px 6px !important;
+        line-height: 1.15 !important;
       }
       .sheet-sub {
-        font-size: 0.85rem !important;
-        padding: 4px 8px !important;
-        line-height: 1.2 !important;
+        font-size: 0.72rem !important;
+        padding: 2px 6px !important;
+        line-height: 1.15 !important;
       }
       .sheet-foot {
-        font-size: 0.84rem !important;
-        padding: 5px 8px !important;
-        line-height: 1.2 !important;
+        font-size: 0.72rem !important;
+        padding: 2.5px 6px !important;
+        line-height: 1.15 !important;
+        page-break-before: avoid !important;
+        break-before: avoid !important;
       }
       table.grid-table {
-        font-size: 0.65rem !important;
+        font-size: 0.52rem !important;
         width: 100% !important;
       }
       table.grid-table th,
       table.grid-table td {
-        padding: 3.4px 1.5px !important;
-        line-height: 1.25 !important;
+        padding: 1.3px 1px !important;
+        line-height: 1.12 !important;
         height: auto !important;
         -webkit-print-color-adjust: exact;
         print-color-adjust: exact;
       }
       .col-day {
-        width: 24px !important;
-        font-size: 0.68rem !important;
+        width: 19px !important;
+        font-size: 0.56rem !important;
         writing-mode: vertical-rl !important;
         transform: rotate(180deg) !important;
       }
       .col-period {
-        width: 20px !important;
-        font-size: 0.68rem !important;
+        width: 16px !important;
+        font-size: 0.56rem !important;
       }
     }
   </style>
@@ -476,7 +478,7 @@
       <textarea id="aiDetailsInput">اسراء فيزياء ثالث أ و ب و ج 6 حصة
 اسراء فيزياء اول أ و ب و ج و د و هـ 10 حصة</textarea>
       <div class="hint-note">
-        مثال: <b>اسراء فيزياء ثالث أ و ب و ج 6 حصة</b> يقسّم الـ 6 حصص بالتساوي على الشعب المحددة (2 حصة لكل شعبة)، ويراعي أيام التفريغ من خانة الملاحظات تلقائياً.
+        مثال: <b>اسراء فيزياء ثالث أ و ب و ج 6 حصة</b> يقسّم الـ 6 حصص بالتساوي على الشعب المحددة (2 حصة لكل شعبة فقط، بدون لمس أي شعبة غير محددة).
       </div>
     </div>
 
@@ -588,44 +590,54 @@
     return map;
   }
 
+  // مطابقة صارمة للشعب المذكورة في السطر فقط
   function matchTargetClasses(line, allClasses) {
-    const normLine = normalizeArabic(line);
+    const tokens = normalizeArabic(line)
+      .split(/[\s،,]+/)
+      .map(t => t.trim())
+      .filter(Boolean);
 
-    const grades = [];
-    if (/(^|\s)الاول(\s|$)/.test(normLine)) grades.push("الاول");
-    if (/(^|\s)الثاني(\s|$)/.test(normLine)) grades.push("الثاني");
-    if (/(^|\s)الثالث(\s|$)/.test(normLine)) grades.push("الثالث");
-    if (/(^|\s)الرابع(\s|$)/.test(normLine)) grades.push("الرابع");
-    if (/(^|\s)الخامس(\s|$)/.test(normLine)) grades.push("الخامس");
-    if (/(^|\s)السادس(\s|$)/.test(normLine)) grades.push("السادس");
+    const grades = new Set();
+    const sections = new Set();
 
-    const sections = [];
-    if (/(^|\s)(ا|الف)(\s|$)/.test(normLine)) sections.push("ا");
-    if (/(^|\s)(ب|باء)(\s|$)/.test(normLine)) sections.push("ب");
-    if (/(^|\s)(ج|جيم)(\s|$)/.test(normLine)) sections.push("ج");
-    if (/(^|\s)(د|دال)(\s|$)/.test(normLine)) sections.push("د");
-    if (/(^|\s)(هـ|ه|هاء)(\s|$)/.test(normLine)) sections.push("ه");
-    if (/(^|\s)(و|واو)(\s|$)/.test(normLine)) sections.push("و");
+    tokens.forEach(tok => {
+      if (tok === "الاول" || tok === "اول") grades.add("الاول");
+      else if (tok === "الثاني" || tok === "ثاني") grades.add("الثاني");
+      else if (tok === "الثالث" || tok === "ثالث") grades.add("الثالث");
+      else if (tok === "الرابع" || tok === "رابع") grades.add("الرابع");
+      else if (tok === "الخامس" || tok === "خامس") grades.add("الخامس");
+      else if (tok === "السادس" || tok === "سادس") grades.add("السادس");
 
-    if (!grades.length && !sections.length) {
+      if (tok === "ا" || tok === "الف") sections.add("ا");
+      else if (tok === "ب" || tok === "باء") sections.add("ب");
+      else if (tok === "ج" || tok === "جيم") sections.add("ج");
+      else if (tok === "د" || tok === "دال") sections.add("د");
+      else if (tok === "هـ" || tok === "ه" || tok === "هاء") sections.add("ه");
+      else if (tok === "و" || tok === "واو") sections.add("و");
+    });
+
+    if (!grades.size && !sections.size) {
       return allClasses.map((_, idx) => idx);
     }
 
+    const gradeArr = Array.from(grades);
+    const secArr = Array.from(sections);
+
     const matchedIndices = [];
     allClasses.forEach((clsName, idx) => {
-      const normCls = normalizeArabic(clsName);
-      const gradeOk = !grades.length || grades.some(g => normCls.indexOf(g) !== -1);
-      const secOk = !sections.length || sections.some(sec => {
-        const parts = normCls.split(" ");
-        const lastToken = parts[parts.length - 1] || "";
-        return lastToken === sec || normCls.endsWith(" " + sec);
-      });
+      const clsTokens = normalizeArabic(clsName).split(" ").filter(Boolean);
+      const clsGrade = clsTokens[0] || "";
+      const clsSec = clsTokens[clsTokens.length - 1] || "";
+
+      const gradeOk = !gradeArr.length || gradeArr.indexOf(clsGrade) !== -1;
+      const secOk = !secArr.length || secArr.indexOf(clsSec) !== -1;
+
       if (gradeOk && secOk) {
         matchedIndices.push(idx);
       }
     });
 
-    return matchedIndices.length ? matchedIndices : allClasses.map((_, idx) => idx);
+    return matchedIndices;
   }
 
   function renderEmptyGrid() {
@@ -765,34 +777,35 @@
     const summaryPerClass = {};
     const lineReports = [];
 
-    // نوزع كل سطر على الشعب المحددة بالتساوي، وبداخل كل شعبة نوزع حصصها على أيام مختلفة
+    // لكل سطر: تقسيم الحصص بالتساوي على الشعب المحددة في هذا السطر فقط
     rules.forEach((rule, ruleIdx) => {
       const targetClasses = rule.allowedClassIndices.slice();
-      const baseShare = Math.floor(rule.quota / targetClasses.length);
-      let remainder = rule.quota % targetClasses.length;
-
-      const perClassQuota = {};
-      targetClasses.forEach(cIdx => {
-        perClassQuota[cIdx] = baseShare + (remainder > 0 ? 1 : 0);
-        if (remainder > 0) remainder--;
-      });
-
       const lineState = {
         rule,
         ruleIdx,
-        perClassQuota,
+        perClassQuota: {},
         placedPerClass: {}
       };
-      targetClasses.forEach(cIdx => { lineState.placedPerClass[cIdx] = 0; });
       lineReports.push(lineState);
 
-      targetClasses.forEach((cIdx, clsOrder) => {
-        let need = perClassQuota[cIdx] || 0;
-        const usedDaysInThisClass = new Set();
-        let attempt = 0;
+      if (!targetClasses.length) return;
 
-        while (need > 0 && attempt < 200) {
-          attempt++;
+      const baseShare = Math.floor(rule.quota / targetClasses.length);
+      let remainder = rule.quota % targetClasses.length;
+
+      targetClasses.forEach(cIdx => {
+        lineState.perClassQuota[cIdx] = baseShare + (remainder > 0 ? 1 : 0);
+        if (remainder > 0) remainder--;
+        lineState.placedPerClass[cIdx] = 0;
+      });
+
+      targetClasses.forEach((cIdx, clsOrder) => {
+        let need = lineState.perClassQuota[cIdx] || 0;
+        const usedDaysInThisClass = new Set();
+        let guard = 0;
+
+        while (need > 0 && guard < 300) {
+          guard++;
           const candidates = [];
 
           rows.forEach((row, rIdx) => {
@@ -803,13 +816,14 @@
             const cellKey = `${rIdx}_${cIdx}`;
             if (occupied.has(cellKey)) return;
 
-            // منع تعارض المدرس بنفس الحصة في شعبة أخرى
+            // هل المدرس مشغول بنفس هذه الحصة في شعبة أخرى؟
             const sameSlotTeacherBusy = Array.from({ length: classes.length }, (_, k) => {
               if (k === cIdx) return false;
               const tdTeach = row.querySelector(`.c-teach[data-c="${k}"]`);
               return tdTeach && tdTeach.textContent === rule.name;
             }).some(Boolean);
 
+            // تكرار نفس المادة أو نفس المدرس بنفس اليوم وبنفس الشعبة
             const sameDaySameClassCount = rows.reduce((acc, r) => {
               if (r.getAttribute('data-day') !== day) return acc;
               const tdT = r.querySelector(`.c-teach[data-c="${cIdx}"]`);
@@ -819,6 +833,7 @@
               return acc + ((hitT || hitS) ? 1 : 0);
             }, 0);
 
+            // عدد حصص المدرس في هذا اليوم بشكل عام
             const dayTotalForTeacher = rows.reduce((acc, r) => {
               if (r.getAttribute('data-day') !== day) return acc;
               let c = 0;
@@ -842,23 +857,28 @@
 
           if (!candidates.length) break;
 
-          // تفضيل الأيام غير المستخدمة في هذه الشعبة ثم عدم التعارض ثم توازن الأيام والحصص
           candidates.sort((a, b) => {
+            // 1. عدم تكرار نفس المادة/المدرس في نفس الشعبة وبنفس اليوم
+            if (a.sameDaySameClassCount !== b.sameDaySameClassCount) {
+              return a.sameDaySameClassCount - b.sameDaySameClassCount;
+            }
+            // 2. عدم تعارض المدرس بنفس الحصة في شعبة أخرى
+            if (a.sameSlotTeacherBusy !== b.sameSlotTeacherBusy) {
+              return a.sameSlotTeacherBusy - b.sameSlotTeacherBusy;
+            }
+            // 3. تفضيل يوم جديد لم يُستخدم لهذه الشعبة بعد
             const aDayFresh = usedDaysInThisClass.has(a.day) ? 1 : 0;
             const bDayFresh = usedDaysInThisClass.has(b.day) ? 1 : 0;
             if (aDayFresh !== bDayFresh) return aDayFresh - bDayFresh;
 
-            if (a.sameDaySameClassCount !== b.sameDaySameClassCount) {
-              return a.sameDaySameClassCount - b.sameDaySameClassCount;
-            }
-            if (a.sameSlotTeacherBusy !== b.sameSlotTeacherBusy) {
-              return a.sameSlotTeacherBusy - b.sameSlotTeacherBusy;
-            }
+            // 4. توازن أيام الأسبوع للمدرس
             if (a.dayTotalForTeacher !== b.dayTotalForTeacher) {
               return a.dayTotalForTeacher - b.dayTotalForTeacher;
             }
-            const shiftA = (a.period + clsOrder + ruleIdx + attempt) % rows.length;
-            const shiftB = (b.period + clsOrder + ruleIdx + attempt) % rows.length;
+
+            // 5. تنويع أرقام الحصص
+            const shiftA = (a.period + clsOrder + ruleIdx + guard) % rows.length;
+            const shiftB = (b.period + clsOrder + ruleIdx + guard) % rows.length;
             return shiftA - shiftB;
           });
 
@@ -890,6 +910,9 @@
       .join(' | ');
 
     const linesSummaryHtml = lineReports.map(ls => {
+      if (!ls.rule.allowedClassIndices.length) {
+        return `<div>• <b>${esc(ls.rule.name)} - ${esc(ls.rule.subject)}</b>: لم تتطابق أي شعبة مع النص المدخل.</div>`;
+      }
       const parts = ls.rule.allowedClassIndices.map(cIdx => {
         const cname = classes[cIdx];
         const got = ls.placedPerClass[cIdx] || 0;
@@ -903,7 +926,7 @@
     if (unplacedCount > 0) {
       statusNote = `<div class="warn" style="margin-top:6px;">تنبيه: بقيت ${unplacedCount} حصة غير موزعة بسبب أيام التفريغ أو عدم توفر خانات متاحة.</div>`;
     } else if (emptySlots > 0) {
-      statusNote = `<div class="ok" style="margin-top:6px;">✔ تم تقسيم الحصص بالتساوي على جميع الشعب المحددة ومراعاة أيام التفريغ، وبقيت ${emptySlots} خانة فارغة لعدم إدخال حصص لها.</div>`;
+      statusNote = `<div class="ok" style="margin-top:6px;">✔ تم تقسيم الحصص بالتساوي على الشعب المحددة فقط ومراعاة أيام التفريغ، وبقيت ${emptySlots} خانة فارغة لعدم إدخال حصص لها.</div>`;
     } else {
       statusNote = `<div class="ok" style="margin-top:6px;">✔ تم تعبئة وتوزيع جميع حصص الجدول (${totalSlots} خانة) بانتظام وتوازن.</div>`;
     }
