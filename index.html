@@ -957,29 +957,22 @@
     } else if (fmt === 'docx') {
       try {
         const docxBlob = buildOfflineDocxBlob();
-        triggerBlobDownload(docxBlob, 'الجدول_المدرسي.docx');
-        statusEl.innerHTML = `<span class="ok">✔ تم إنشاء وتنزيل ملف DOCX بنجاح بدون أي مكتبات خارجية.</span>`;
+        const url = URL.createObjectURL(docxBlob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'الجدول_المدرسي.docx';
+        document.body.appendChild(a);
+        a.click();
+        statusEl.innerHTML = `<span class="ok">✔ تم توليد الملف. إذا لم يبدأ التنزيل تلقائياً اضغط هنا:</span> <a href="${url}" download="الجدول_المدرسي.docx" style="color:#eab308;font-weight:800;">تحميل الجدول_المدرسي.docx</a>`;
+        setTimeout(() => {
+          if (a.parentNode) a.parentNode.removeChild(a);
+        }, 500);
       } catch (err) {
-        statusEl.innerHTML = `<span class="warn">تنبيه:</span> حدث خطأ أثناء توليد DOCX: ${esc(err.message || err)}`;
+        statusEl.innerHTML = `<span class="warn">تنبيه:</span> تعذر إنشاء DOCX: ${esc(err && err.message ? err.message : err)}`;
       }
     }
   }
 
-  function triggerBlobDownload(blob, filename) {
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    a.style.display = 'none';
-    document.body.appendChild(a);
-    a.click();
-    setTimeout(() => {
-      if (a.parentNode) a.parentNode.removeChild(a);
-      URL.revokeObjectURL(url);
-    }, 1500);
-  }
-
-  // مولّد ZIP خالص بدون إنترنت لبناء ملف DOCX صالح 100%
   const CRC_TABLE = (() => {
     const table = new Uint32Array(256);
     for (let n = 0; n < 256; n++) {
@@ -1012,13 +1005,12 @@
       const crc = crc32(dataBytes);
       const size = dataBytes.length;
 
-      // Local file header (30 bytes)
       const localHeader = new Uint8Array(30 + nameBytes.length);
       const lv = new DataView(localHeader.buffer);
       lv.setUint32(0, 0x04034b50, true);
       lv.setUint16(4, 20, true);
-      lv.setUint16(6, 0x0800, true); // UTF-8 flag
-      lv.setUint16(8, 0, true); // STORE (0)
+      lv.setUint16(6, 0x0800, true);
+      lv.setUint16(8, 0, true);
       lv.setUint16(10, 0, true);
       lv.setUint16(12, 0, true);
       lv.setUint32(14, crc, true);
@@ -1030,7 +1022,6 @@
 
       localParts.push(localHeader, dataBytes);
 
-      // Central directory header (46 bytes)
       const centralHeader = new Uint8Array(46 + nameBytes.length);
       const cv = new DataView(centralHeader.buffer);
       cv.setUint32(0, 0x02014b50, true);
@@ -1147,7 +1138,6 @@
 
     const rowsXml = [];
 
-    // عنوان الجدول
     rowsXml.push(`
       <w:tr>
         <w:tblHeader/>
@@ -1155,7 +1145,6 @@
       </w:tr>
     `);
 
-    // الوصف الفرعي
     rowsXml.push(`
       <w:tr>
         <w:tblHeader/>
@@ -1163,7 +1152,6 @@
       </w:tr>
     `);
 
-    // صف أسماء الشعب
     let h1 = `
       <w:tr>
         <w:tblHeader/>
@@ -1176,7 +1164,6 @@
     h1 += `</w:tr>`;
     rowsXml.push(h1);
 
-    // صف المادة والمدرس
     let h2 = `
       <w:tr>
         <w:tblHeader/>
@@ -1190,7 +1177,6 @@
     h2 += `</w:tr>`;
     rowsXml.push(h2);
 
-    // صفوف الأيام والحصص
     const domRows = Array.from(document.querySelectorAll('#outBody tr'));
     for (let d = 0; d < DAYS.length; d++) {
       const day = DAYS[d];
@@ -1215,7 +1201,6 @@
       }
     }
 
-    // سطر التفرغ بالأسفل
     if (footText) {
       rowsXml.push(`
         <w:tr>
