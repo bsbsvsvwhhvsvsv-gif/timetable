@@ -1101,24 +1101,45 @@
     const periods = getPeriods();
     const totalCols = 2 + classes.length * 2;
 
-    const wCell = (text, { bg = cellBg, fg = cellColor, bold = false, sz = 16, gridSpan = 1, vMerge = '' } = {}) => {
+    // عرض الصفحة الأفقية A4 بالدوايب (16838 - 288 هامش = 16550)
+    const usableWidth = 16550;
+    const dayColW = 540;
+    const periodColW = 410;
+    const remWidth = Math.max(4000, usableWidth - dayColW - periodColW);
+    const subColW = Math.floor(remWidth / Math.max(1, classes.length * 2));
+
+    const gridColsXml = [
+      `<w:gridCol w:w="${dayColW}"/>`,
+      `<w:gridCol w:w="${periodColW}"/>`,
+      ...Array.from({ length: classes.length * 2 }, () => `<w:gridCol w:w="${subColW}"/>`)
+    ].join('');
+
+    const wCell = (text, { bg = cellBg, fg = cellColor, bold = false, sz = 14, gridSpan = 1, vMerge = '', widthDxa = 0 } = {}) => {
       const spanXml = gridSpan > 1 ? `<w:gridSpan w:val="${gridSpan}"/>` : '';
       const vMergeXml = vMerge === 'restart'
         ? `<w:vMerge w:val="restart"/>`
         : (vMerge === 'continue' ? `<w:vMerge/>` : '');
+      const tcWXml = widthDxa > 0 ? `<w:tcW w:w="${widthDxa}" w:type="dxa"/>` : '';
       return `
         <w:tc>
           <w:tcPr>
+            ${tcWXml}
             ${spanXml}
             ${vMergeXml}
             <w:shd w:val="clear" w:color="auto" w:fill="${bg}"/>
+            <w:tcMar>
+              <w:top w:w="15" w:type="dxa"/>
+              <w:bottom w:w="15" w:type="dxa"/>
+              <w:left w:w="15" w:type="dxa"/>
+              <w:right w:w="15" w:type="dxa"/>
+            </w:tcMar>
             <w:vAlign w:val="center"/>
           </w:tcPr>
           <w:p>
             <w:pPr>
               <w:bidi/>
               <w:jc w:val="center"/>
-              <w:spacing w:before="20" w:after="20"/>
+              <w:spacing w:before="10" w:after="10" w:line="220" w:lineRule="auto"/>
             </w:pPr>
             <w:r>
               <w:rPr>
@@ -1138,74 +1159,85 @@
 
     const rowsXml = [];
 
+    // عنوان الجدول
     rowsXml.push(`
       <w:tr>
         <w:tblHeader/>
-        ${wCell(titleText, { bg: bannerBg, fg: bannerColor, bold: true, sz: 24, gridSpan: totalCols })}
+        <w:trHeight w:val="360"/>
+        ${wCell(titleText, { bg: bannerBg, fg: bannerColor, bold: true, sz: 22, gridSpan: totalCols, widthDxa: usableWidth })}
       </w:tr>
     `);
 
+    // الوصف الفرعي
     rowsXml.push(`
       <w:tr>
         <w:tblHeader/>
-        ${wCell(subText, { bg: headerBg, fg: headerColor, bold: true, sz: 18, gridSpan: totalCols })}
+        <w:trHeight w:val="260"/>
+        ${wCell(subText, { bg: headerBg, fg: headerColor, bold: true, sz: 16, gridSpan: totalCols, widthDxa: usableWidth })}
       </w:tr>
     `);
 
+    // صف أسماء الشعب
     let h1 = `
       <w:tr>
         <w:tblHeader/>
-        ${wCell("اليوم", { bg: headerBg, fg: headerColor, bold: true, sz: 17, vMerge: 'restart' })}
-        ${wCell("الحصة", { bg: headerBg, fg: headerColor, bold: true, sz: 17, vMerge: 'restart' })}
+        <w:trHeight w:val="280"/>
+        ${wCell("اليوم", { bg: headerBg, fg: headerColor, bold: true, sz: 15, vMerge: 'restart', widthDxa: dayColW })}
+        ${wCell("الحصة", { bg: headerBg, fg: headerColor, bold: true, sz: 15, vMerge: 'restart', widthDxa: periodColW })}
     `;
     classes.forEach(c => {
-      h1 += wCell(c, { bg: headerBg, fg: headerColor, bold: true, sz: 17, gridSpan: 2 });
+      h1 += wCell(c, { bg: headerBg, fg: headerColor, bold: true, sz: 15, gridSpan: 2, widthDxa: subColW * 2 });
     });
     h1 += `</w:tr>`;
     rowsXml.push(h1);
 
+    // صف المادة والمدرس
     let h2 = `
       <w:tr>
         <w:tblHeader/>
-        ${wCell("", { bg: headerBg, fg: headerColor, bold: true, sz: 16, vMerge: 'continue' })}
-        ${wCell("", { bg: headerBg, fg: headerColor, bold: true, sz: 16, vMerge: 'continue' })}
+        <w:trHeight w:val="250"/>
+        ${wCell("", { bg: headerBg, fg: headerColor, bold: true, sz: 14, vMerge: 'continue', widthDxa: dayColW })}
+        ${wCell("", { bg: headerBg, fg: headerColor, bold: true, sz: 14, vMerge: 'continue', widthDxa: periodColW })}
     `;
     classes.forEach(() => {
-      h2 += wCell("المادة", { bg: headerBg, fg: headerColor, bold: true, sz: 15 });
-      h2 += wCell("المدرس", { bg: headerBg, fg: headerColor, bold: true, sz: 15 });
+      h2 += wCell("المادة", { bg: headerBg, fg: headerColor, bold: true, sz: 13, widthDxa: subColW });
+      h2 += wCell("المدرس", { bg: headerBg, fg: headerColor, bold: true, sz: 13, widthDxa: subColW });
     });
     h2 += `</w:tr>`;
     rowsXml.push(h2);
 
+    // صفوف الأيام والحصص
     const domRows = Array.from(document.querySelectorAll('#outBody tr'));
     for (let d = 0; d < DAYS.length; d++) {
       const day = DAYS[d];
       for (let p = 1; p <= periods; p++) {
         const domRow = domRows.find(r => r.getAttribute('data-day') === day && parseInt(r.getAttribute('data-period'), 10) === p);
-        let rXml = `<w:tr><w:cantSplit/>`;
+        let rXml = `<w:tr><w:cantSplit/><w:trHeight w:val="240"/>`;
         if (p === 1) {
-          rXml += wCell(day, { bg: headerBg, fg: headerColor, bold: true, sz: 17, vMerge: 'restart' });
+          rXml += wCell(day, { bg: headerBg, fg: headerColor, bold: true, sz: 14, vMerge: 'restart', widthDxa: dayColW });
         } else {
-          rXml += wCell("", { bg: headerBg, fg: headerColor, bold: true, sz: 17, vMerge: 'continue' });
+          rXml += wCell("", { bg: headerBg, fg: headerColor, bold: true, sz: 14, vMerge: 'continue', widthDxa: dayColW });
         }
-        rXml += wCell(String(p), { bg: headerBg, fg: headerColor, bold: true, sz: 16 });
+        rXml += wCell(String(p), { bg: headerBg, fg: headerColor, bold: true, sz: 14, widthDxa: periodColW });
 
         for (let idx = 0; idx < classes.length; idx++) {
           const sVal = domRow ? (domRow.querySelector(`.c-subj[data-c="${idx}"]`)?.textContent || "") : "";
           const tVal = domRow ? (domRow.querySelector(`.c-teach[data-c="${idx}"]`)?.textContent || "") : "";
-          rXml += wCell(sVal, { bg: cellBg, fg: cellColor, bold: false, sz: 15 });
-          rXml += wCell(tVal, { bg: cellBg, fg: cellColor, bold: false, sz: 15 });
+          rXml += wCell(sVal, { bg: cellBg, fg: cellColor, bold: false, sz: 13, widthDxa: subColW });
+          rXml += wCell(tVal, { bg: cellBg, fg: cellColor, bold: false, sz: 13, widthDxa: subColW });
         }
         rXml += `</w:tr>`;
         rowsXml.push(rXml);
       }
     }
 
+    // سطر التفرغ بالأسفل
     if (footText) {
       rowsXml.push(`
         <w:tr>
           <w:cantSplit/>
-          ${wCell(footText, { bg: headerBg, fg: headerColor, bold: true, sz: 18, gridSpan: totalCols })}
+          <w:trHeight w:val="280"/>
+          ${wCell(footText, { bg: headerBg, fg: headerColor, bold: true, sz: 16, gridSpan: totalCols, widthDxa: usableWidth })}
         </w:tr>
       `);
     }
@@ -1216,7 +1248,8 @@
     <w:tbl>
       <w:tblPr>
         <w:bidiVisual/>
-        <w:tblW w:w="5000" w:type="pct"/>
+        <w:tblW w:w="${usableWidth}" w:type="dxa"/>
+        <w:tblLayout w:type="fixed"/>
         <w:tblBorders>
           <w:top w:val="single" w:sz="8" w:space="0" w:color="${borderHex}"/>
           <w:bottom w:val="single" w:sz="8" w:space="0" w:color="${borderHex}"/>
@@ -1226,6 +1259,9 @@
           <w:insideV w:val="single" w:sz="4" w:space="0" w:color="${borderHex}"/>
         </w:tblBorders>
       </w:tblPr>
+      <w:tblGrid>
+        ${gridColsXml}
+      </w:tblGrid>
       ${rowsXml.join('\n')}
     </w:tbl>
     <w:sectPr>
