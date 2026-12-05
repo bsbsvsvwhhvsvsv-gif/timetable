@@ -377,41 +377,41 @@
         print-color-adjust: exact;
       }
       .sheet-title {
-        font-size: 1.05rem !important;
-        padding: 5px 8px !important;
+        font-size: 1.1rem !important;
+        padding: 6px 8px !important;
         line-height: 1.25 !important;
       }
       .sheet-sub {
-        font-size: 0.82rem !important;
-        padding: 3px 8px !important;
-        line-height: 1.2 !important;
-      }
-      .sheet-foot {
-        font-size: 0.8rem !important;
+        font-size: 0.85rem !important;
         padding: 4px 8px !important;
         line-height: 1.2 !important;
       }
+      .sheet-foot {
+        font-size: 0.84rem !important;
+        padding: 5px 8px !important;
+        line-height: 1.2 !important;
+      }
       table.grid-table {
-        font-size: 0.62rem !important;
+        font-size: 0.65rem !important;
         width: 100% !important;
       }
       table.grid-table th,
       table.grid-table td {
-        padding: 2.6px 1.5px !important;
-        line-height: 1.2 !important;
+        padding: 3.4px 1.5px !important;
+        line-height: 1.25 !important;
         height: auto !important;
         -webkit-print-color-adjust: exact;
         print-color-adjust: exact;
       }
       .col-day {
-        width: 22px !important;
-        font-size: 0.66rem !important;
+        width: 24px !important;
+        font-size: 0.68rem !important;
         writing-mode: vertical-rl !important;
         transform: rotate(180deg) !important;
       }
       .col-period {
-        width: 19px !important;
-        font-size: 0.66rem !important;
+        width: 20px !important;
+        font-size: 0.68rem !important;
       }
     }
   </style>
@@ -765,7 +765,7 @@
     const summaryPerClass = {};
     const lineReports = [];
 
-    const tasks = [];
+    // نوزع كل سطر على الشعب المحددة بالتساوي، وبداخل كل شعبة نوزع حصصها على أيام مختلفة
     rules.forEach((rule, ruleIdx) => {
       const targetClasses = rule.allowedClassIndices.slice();
       const baseShare = Math.floor(rule.quota / targetClasses.length);
@@ -786,115 +786,101 @@
       targetClasses.forEach(cIdx => { lineState.placedPerClass[cIdx] = 0; });
       lineReports.push(lineState);
 
-      let maxNeed = 0;
-      targetClasses.forEach(cIdx => {
-        if ((perClassQuota[cIdx] || 0) > maxNeed) maxNeed = perClassQuota[cIdx];
-      });
+      targetClasses.forEach((cIdx, clsOrder) => {
+        let need = perClassQuota[cIdx] || 0;
+        const usedDaysInThisClass = new Set();
+        let attempt = 0;
 
-      for (let round = 0; round < maxNeed; round++) {
-        targetClasses.forEach((cIdx, clsOrder) => {
-          if (round < (perClassQuota[cIdx] || 0)) {
-            tasks.push({
-              rule,
-              ruleIdx,
-              cIdx,
-              clsOrder,
-              round,
-              lineState
+        while (need > 0 && attempt < 200) {
+          attempt++;
+          const candidates = [];
+
+          rows.forEach((row, rIdx) => {
+            const day = row.getAttribute('data-day');
+            const period = parseInt(row.getAttribute('data-period'), 10);
+            if (rule.offDays.indexOf(day) !== -1) return;
+
+            const cellKey = `${rIdx}_${cIdx}`;
+            if (occupied.has(cellKey)) return;
+
+            // منع تعارض المدرس بنفس الحصة في شعبة أخرى
+            const sameSlotTeacherBusy = Array.from({ length: classes.length }, (_, k) => {
+              if (k === cIdx) return false;
+              const tdTeach = row.querySelector(`.c-teach[data-c="${k}"]`);
+              return tdTeach && tdTeach.textContent === rule.name;
+            }).some(Boolean);
+
+            const sameDaySameClassCount = rows.reduce((acc, r) => {
+              if (r.getAttribute('data-day') !== day) return acc;
+              const tdT = r.querySelector(`.c-teach[data-c="${cIdx}"]`);
+              const tdS = r.querySelector(`.c-subj[data-c="${cIdx}"]`);
+              const hitT = tdT && tdT.textContent === rule.name;
+              const hitS = tdS && normalizeArabic(tdS.textContent) === normalizeArabic(rule.subject);
+              return acc + ((hitT || hitS) ? 1 : 0);
+            }, 0);
+
+            const dayTotalForTeacher = rows.reduce((acc, r) => {
+              if (r.getAttribute('data-day') !== day) return acc;
+              let c = 0;
+              for (let k = 0; k < classes.length; k++) {
+                const tdT = r.querySelector(`.c-teach[data-c="${k}"]`);
+                if (tdT && tdT.textContent === rule.name) c++;
+              }
+              return acc + c;
+            }, 0);
+
+            candidates.push({
+              row,
+              rIdx,
+              day,
+              period,
+              sameSlotTeacherBusy: sameSlotTeacherBusy ? 1 : 0,
+              sameDaySameClassCount,
+              dayTotalForTeacher
             });
+          });
+
+          if (!candidates.length) break;
+
+          // تفضيل الأيام غير المستخدمة في هذه الشعبة ثم عدم التعارض ثم توازن الأيام والحصص
+          candidates.sort((a, b) => {
+            const aDayFresh = usedDaysInThisClass.has(a.day) ? 1 : 0;
+            const bDayFresh = usedDaysInThisClass.has(b.day) ? 1 : 0;
+            if (aDayFresh !== bDayFresh) return aDayFresh - bDayFresh;
+
+            if (a.sameDaySameClassCount !== b.sameDaySameClassCount) {
+              return a.sameDaySameClassCount - b.sameDaySameClassCount;
+            }
+            if (a.sameSlotTeacherBusy !== b.sameSlotTeacherBusy) {
+              return a.sameSlotTeacherBusy - b.sameSlotTeacherBusy;
+            }
+            if (a.dayTotalForTeacher !== b.dayTotalForTeacher) {
+              return a.dayTotalForTeacher - b.dayTotalForTeacher;
+            }
+            const shiftA = (a.period + clsOrder + ruleIdx + attempt) % rows.length;
+            const shiftB = (b.period + clsOrder + ruleIdx + attempt) % rows.length;
+            return shiftA - shiftB;
+          });
+
+          const pick = candidates[0];
+          if (pick.sameSlotTeacherBusy) conflictsPrevented++;
+
+          const subjCell = pick.row.querySelector(`.c-subj[data-c="${cIdx}"]`);
+          const teachCell = pick.row.querySelector(`.c-teach[data-c="${cIdx}"]`);
+          if (subjCell && teachCell) {
+            subjCell.textContent = String(rule.subject);
+            teachCell.textContent = String(rule.name);
           }
-        });
-      }
-    });
+          occupied.add(`${pick.rIdx}_${cIdx}`);
+          usedDaysInThisClass.add(pick.day);
 
-    tasks.forEach((task, taskIdx) => {
-      const { rule, ruleIdx, cIdx, clsOrder, round, lineState } = task;
-      const candidates = [];
-
-      rows.forEach((row, rIdx) => {
-        const day = row.getAttribute('data-day');
-        const period = parseInt(row.getAttribute('data-period'), 10);
-        if (rule.offDays.indexOf(day) !== -1) return;
-
-        const cellKey = `${rIdx}_${cIdx}`;
-        if (occupied.has(cellKey)) return;
-
-        const sameSlotTeacherBusy = Array.from({ length: classes.length }, (_, k) => {
-          if (k === cIdx) return false;
-          const tdTeach = row.querySelector(`.c-teach[data-c="${k}"]`);
-          return tdTeach && tdTeach.textContent === rule.name;
-        }).some(Boolean);
-
-        const sameDaySameClassCount = rows.reduce((acc, r) => {
-          if (r.getAttribute('data-day') !== day) return acc;
-          const tdT = r.querySelector(`.c-teach[data-c="${cIdx}"]`);
-          const tdS = r.querySelector(`.c-subj[data-c="${cIdx}"]`);
-          const hitT = tdT && tdT.textContent === rule.name;
-          const hitS = tdS && normalizeArabic(tdS.textContent) === normalizeArabic(rule.subject);
-          return acc + ((hitT || hitS) ? 1 : 0);
-        }, 0);
-
-        const dayTotalForTeacher = rows.reduce((acc, r) => {
-          if (r.getAttribute('data-day') !== day) return acc;
-          let c = 0;
-          for (let k = 0; k < classes.length; k++) {
-            const tdT = r.querySelector(`.c-teach[data-c="${k}"]`);
-            if (tdT && tdT.textContent === rule.name) c++;
-          }
-          return acc + c;
-        }, 0);
-
-        const samePeriodBusyInClass = Array.from({ length: classes.length }, (_, k) => {
-          const tdS = row.querySelector(`.c-subj[data-c="${k}"]`);
-          return tdS && normalizeArabic(tdS.textContent) === normalizeArabic(rule.subject) ? 1 : 0;
-        }).reduce((a, b) => a + b, 0);
-
-        candidates.push({
-          row,
-          rIdx,
-          day,
-          period,
-          sameSlotTeacherBusy: sameSlotTeacherBusy ? 1 : 0,
-          sameDaySameClassCount,
-          dayTotalForTeacher,
-          samePeriodBusyInClass
-        });
+          const clsLabel = classes[cIdx] || `شعبة ${cIdx + 1}`;
+          summaryPerClass[clsLabel] = (summaryPerClass[clsLabel] || 0) + 1;
+          lineState.placedPerClass[cIdx] = (lineState.placedPerClass[cIdx] || 0) + 1;
+          need--;
+          placed++;
+        }
       });
-
-      if (!candidates.length) return;
-
-      candidates.sort((a, b) => {
-        if (a.sameSlotTeacherBusy !== b.sameSlotTeacherBusy) {
-          return a.sameSlotTeacherBusy - b.sameSlotTeacherBusy;
-        }
-        if (a.sameDaySameClassCount !== b.sameDaySameClassCount) {
-          return a.sameDaySameClassCount - b.sameDaySameClassCount;
-        }
-        if (a.dayTotalForTeacher !== b.dayTotalForTeacher) {
-          return a.dayTotalForTeacher - b.dayTotalForTeacher;
-        }
-        if (a.samePeriodBusyInClass !== b.samePeriodBusyInClass) {
-          return a.samePeriodBusyInClass - b.samePeriodBusyInClass;
-        }
-        const shiftA = (a.period + clsOrder + round + ruleIdx + taskIdx) % rows.length;
-        const shiftB = (b.period + clsOrder + round + ruleIdx + taskIdx) % rows.length;
-        return shiftA - shiftB;
-      });
-
-      const pick = candidates[0];
-      if (pick.sameSlotTeacherBusy) conflictsPrevented++;
-
-      const subjCell = pick.row.querySelector(`.c-subj[data-c="${cIdx}"]`);
-      const teachCell = pick.row.querySelector(`.c-teach[data-c="${cIdx}"]`);
-      if (subjCell && teachCell) {
-        subjCell.textContent = String(rule.subject);
-        teachCell.textContent = String(rule.name);
-      }
-      occupied.add(`${pick.rIdx}_${cIdx}`);
-      const clsLabel = classes[cIdx] || `شعبة ${cIdx + 1}`;
-      summaryPerClass[clsLabel] = (summaryPerClass[clsLabel] || 0) + 1;
-      lineState.placedPerClass[cIdx] = (lineState.placedPerClass[cIdx] || 0) + 1;
-      placed++;
     });
 
     const emptySlots = totalSlots - placed;
