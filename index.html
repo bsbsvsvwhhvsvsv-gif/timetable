@@ -3,8 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>جدول العروة الوثقى</title>
-  <script src="https://unpkg.com/docx@8.5.0/build/index.umd.js"></script>
+  <title>مصفوفة الجداول المدرسية</title>
   <style>
     :root {
       --bg-app: #090d16;
@@ -325,7 +324,7 @@
     @media print {
       @page {
         size: A4 landscape;
-        margin: 3mm;
+        margin: 1.5mm;
       }
       html, body {
         width: 100% !important;
@@ -372,8 +371,8 @@
         min-width: 0 !important;
         width: 100% !important;
         max-width: 100% !important;
-        min-height: 196mm !important;
-        max-height: 202mm !important;
+        min-height: 203mm !important;
+        max-height: 205mm !important;
         margin: 0 !important;
         border-radius: 0 !important;
         page-break-inside: avoid !important;
@@ -382,48 +381,48 @@
         print-color-adjust: exact;
       }
       .sheet-title {
-        font-size: 1.08rem !important;
-        padding: 5px 8px !important;
+        font-size: 1.12rem !important;
+        padding: 5.5px 8px !important;
         line-height: 1.25 !important;
         flex-shrink: 0;
       }
       .sheet-sub {
-        font-size: 0.84rem !important;
-        padding: 3.5px 8px !important;
+        font-size: 0.86rem !important;
+        padding: 4px 8px !important;
         line-height: 1.2 !important;
         flex-shrink: 0;
       }
       .sheet-foot {
-        font-size: 0.82rem !important;
-        padding: 4.5px 8px !important;
+        font-size: 0.84rem !important;
+        padding: 5px 8px !important;
         line-height: 1.2 !important;
         flex-shrink: 0;
         page-break-before: avoid !important;
         break-before: avoid !important;
       }
       table.grid-table {
-        font-size: 0.64rem !important;
+        font-size: 0.67rem !important;
         width: 100% !important;
         flex: 1 1 auto;
         height: 100% !important;
       }
       table.grid-table th,
       table.grid-table td {
-        padding: 2.5px 1.2px !important;
-        line-height: 1.18 !important;
+        padding: 3.2px 1.2px !important;
+        line-height: 1.2 !important;
         height: auto !important;
         -webkit-print-color-adjust: exact;
         print-color-adjust: exact;
       }
       .col-day {
-        width: 23px !important;
-        font-size: 0.68rem !important;
+        width: 24px !important;
+        font-size: 0.7rem !important;
         writing-mode: vertical-rl !important;
         transform: rotate(180deg) !important;
       }
       .col-period {
-        width: 19px !important;
-        font-size: 0.68rem !important;
+        width: 20px !important;
+        font-size: 0.7rem !important;
       }
     }
   </style>
@@ -493,8 +492,8 @@
     </div>
 
     <div class="actions">
-      <button class="btn btn-gold" onclick="buildCleanBlank()">✨ إنشاء جدول فارغ نظيف</button>
-      <button class="btn btn-green" onclick="generateAuditedSchedule()">⚡ إنشاء وتدقيق الجدول بالذكاء الاصطناعي</button>
+      <button type="button" class="btn btn-gold" onclick="buildCleanBlank()">✨ إنشاء جدول فارغ نظيف</button>
+      <button type="button" class="btn btn-green" onclick="generateAuditedSchedule()">⚡ إنشاء وتدقيق الجدول بالذكاء الاصطناعي</button>
     </div>
 
     <div id="auditBox" class="audit-box">
@@ -509,13 +508,14 @@
         <label>اختر صيغة الملف:</label>
         <select id="formatSelect">
           <option value="pdf">PDF / طباعة مباشرة (صفحة أفقية A4 واحدة)</option>
-          <option value="docx">Word (.docx) متوافق مع التلفون والحاسبة</option>
+          <option value="docx">ملف DOCX فوري (بدون إنترنت)</option>
         </select>
       </div>
       <div class="field" style="display:flex; align-items:flex-end;">
-        <button class="btn btn-gold" style="width:100%;" onclick="exportSelectedFormat()">⬇️ تصدير الملف الآن</button>
+        <button type="button" id="exportBtn" class="btn btn-gold" style="width:100%;" onclick="exportSelectedFormat()">⬇️ تصدير الملف الآن</button>
       </div>
     </div>
+    <div id="exportStatus" class="hint-note" style="margin-top:10px;"></div>
   </section>
 
   <section class="card table-card">
@@ -563,6 +563,15 @@
     return String(str).replace(/[&<>"']/g, m => ({
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
     }[m]));
+  }
+
+  function xmlEsc(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&apos;");
   }
 
   function normalizeArabic(s) {
@@ -941,8 +950,127 @@
 
   function exportSelectedFormat() {
     const fmt = document.getElementById('formatSelect').value;
-    if (fmt === 'pdf') window.print();
-    else if (fmt === 'docx') saveRealDocx();
+    const statusEl = document.getElementById('exportStatus');
+    if (fmt === 'pdf') {
+      statusEl.innerHTML = `<span class="ok">✔ تم فتح نافذة الطباعة (A4 أفقية صفحة واحدة).</span>`;
+      window.print();
+    } else if (fmt === 'docx') {
+      try {
+        const docxBlob = buildOfflineDocxBlob();
+        triggerBlobDownload(docxBlob, 'الجدول_المدرسي.docx');
+        statusEl.innerHTML = `<span class="ok">✔ تم إنشاء وتنزيل ملف DOCX بنجاح بدون أي مكتبات خارجية.</span>`;
+      } catch (err) {
+        statusEl.innerHTML = `<span class="warn">تنبيه:</span> حدث خطأ أثناء توليد DOCX: ${esc(err.message || err)}`;
+      }
+    }
+  }
+
+  function triggerBlobDownload(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => {
+      if (a.parentNode) a.parentNode.removeChild(a);
+      URL.revokeObjectURL(url);
+    }, 1500);
+  }
+
+  // مولّد ZIP خالص بدون إنترنت لبناء ملف DOCX صالح 100%
+  const CRC_TABLE = (() => {
+    const table = new Uint32Array(256);
+    for (let n = 0; n < 256; n++) {
+      let c = n;
+      for (let k = 0; k < 8; k++) {
+        c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+      }
+      table[n] = c >>> 0;
+    }
+    return table;
+  })();
+
+  function crc32(uint8) {
+    let crc = 0xFFFFFFFF;
+    for (let i = 0; i < uint8.length; i++) {
+      crc = CRC_TABLE[(crc ^ uint8[i]) & 0xFF] ^ (crc >>> 8);
+    }
+    return (crc ^ 0xFFFFFFFF) >>> 0;
+  }
+
+  function createStoredZip(files) {
+    const encoder = new TextEncoder();
+    const localParts = [];
+    const centralParts = [];
+    let offset = 0;
+
+    files.forEach(file => {
+      const nameBytes = encoder.encode(file.name);
+      const dataBytes = (typeof file.data === 'string') ? encoder.encode(file.data) : file.data;
+      const crc = crc32(dataBytes);
+      const size = dataBytes.length;
+
+      // Local file header (30 bytes)
+      const localHeader = new Uint8Array(30 + nameBytes.length);
+      const lv = new DataView(localHeader.buffer);
+      lv.setUint32(0, 0x04034b50, true);
+      lv.setUint16(4, 20, true);
+      lv.setUint16(6, 0x0800, true); // UTF-8 flag
+      lv.setUint16(8, 0, true); // STORE (0)
+      lv.setUint16(10, 0, true);
+      lv.setUint16(12, 0, true);
+      lv.setUint32(14, crc, true);
+      lv.setUint32(18, size, true);
+      lv.setUint32(22, size, true);
+      lv.setUint16(26, nameBytes.length, true);
+      lv.setUint16(28, 0, true);
+      localHeader.set(nameBytes, 30);
+
+      localParts.push(localHeader, dataBytes);
+
+      // Central directory header (46 bytes)
+      const centralHeader = new Uint8Array(46 + nameBytes.length);
+      const cv = new DataView(centralHeader.buffer);
+      cv.setUint32(0, 0x02014b50, true);
+      cv.setUint16(4, 20, true);
+      cv.setUint16(6, 20, true);
+      cv.setUint16(8, 0x0800, true);
+      cv.setUint16(10, 0, true);
+      cv.setUint16(12, 0, true);
+      cv.setUint16(14, 0, true);
+      cv.setUint32(16, crc, true);
+      cv.setUint32(20, size, true);
+      cv.setUint32(24, size, true);
+      cv.setUint16(28, nameBytes.length, true);
+      cv.setUint16(30, 0, true);
+      cv.setUint16(32, 0, true);
+      cv.setUint16(34, 0, true);
+      cv.setUint16(36, 0, true);
+      cv.setUint32(38, 0, true);
+      cv.setUint32(42, offset, true);
+      centralHeader.set(nameBytes, 46);
+
+      centralParts.push(centralHeader);
+      offset += localHeader.length + dataBytes.length;
+    });
+
+    const centralSize = centralParts.reduce((s, p) => s + p.length, 0);
+    const eocd = new Uint8Array(22);
+    const ev = new DataView(eocd.buffer);
+    ev.setUint32(0, 0x06054b50, true);
+    ev.setUint16(4, 0, true);
+    ev.setUint16(6, 0, true);
+    ev.setUint16(8, files.length, true);
+    ev.setUint16(10, files.length, true);
+    ev.setUint32(12, centralSize, true);
+    ev.setUint32(16, offset, true);
+    ev.setUint16(20, 0, true);
+
+    return new Blob([...localParts, ...centralParts, eocd], {
+      type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+    });
   }
 
   function cleanHex(cssColor, fallback) {
@@ -963,7 +1091,7 @@
     return fallback;
   }
 
-  async function saveRealDocx() {
+  function buildOfflineDocxBlob() {
     const sheetEl = document.getElementById('scheduleSheet');
     const styles = getComputedStyle(sheetEl);
 
@@ -973,120 +1101,94 @@
     const headerColor = cleanHex(styles.getPropertyValue('--t-header-text'), '000000');
     const cellBg = cleanHex(styles.getPropertyValue('--t-cell-bg'), 'FFFFFF');
     const cellColor = cleanHex(styles.getPropertyValue('--t-cell-text'), '000000');
-    const borderColor = sheetEl.classList.contains('theme-official-white') ? '000000' : 'FFFFFF';
+    const borderHex = sheetEl.classList.contains('theme-official-white') ? '000000' : 'FFFFFF';
 
     const titleText = document.getElementById('outTitle').textContent.trim();
     const subText = document.getElementById('outSub').textContent.trim();
     const footText = document.getElementById('outFooter').textContent.trim();
     const classes = getClasses();
     const periods = getPeriods();
+    const totalCols = 2 + classes.length * 2;
 
-    if (!window.docx || !window.docx.Document) {
-      alert("تعذر تحميل مولّد DOCX حالياً. تأكد من الاتصال بالإنترنت أو استخدم خيار PDF / طباعة مباشرة.");
-      return;
-    }
-
-    const {
-      Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell,
-      WidthType, AlignmentType, VerticalAlign, BorderStyle, PageOrientation
-    } = window.docx;
-
-    const makeBorder = (size = 4, color = borderColor) => ({
-      style: BorderStyle.SINGLE,
-      size,
-      color
-    });
-
-    const cellBorders = {
-      top: makeBorder(4, borderColor),
-      bottom: makeBorder(4, borderColor),
-      left: makeBorder(4, borderColor),
-      right: makeBorder(4, borderColor)
+    const wCell = (text, { bg = cellBg, fg = cellColor, bold = false, sz = 16, gridSpan = 1, vMerge = '' } = {}) => {
+      const spanXml = gridSpan > 1 ? `<w:gridSpan w:val="${gridSpan}"/>` : '';
+      const vMergeXml = vMerge === 'restart'
+        ? `<w:vMerge w:val="restart"/>`
+        : (vMerge === 'continue' ? `<w:vMerge/>` : '');
+      return `
+        <w:tc>
+          <w:tcPr>
+            ${spanXml}
+            ${vMergeXml}
+            <w:shd w:val="clear" w:color="auto" w:fill="${bg}"/>
+            <w:vAlign w:val="center"/>
+          </w:tcPr>
+          <w:p>
+            <w:pPr>
+              <w:bidi/>
+              <w:jc w:val="center"/>
+              <w:spacing w:before="20" w:after="20"/>
+            </w:pPr>
+            <w:r>
+              <w:rPr>
+                <w:rtl/>
+                <w:rFonts w:ascii="Tahoma" w:hAnsi="Tahoma" w:cs="Tahoma"/>
+                ${bold ? '<w:b/><w:bCs/>' : ''}
+                <w:color w:val="${fg}"/>
+                <w:sz w:val="${sz}"/>
+                <w:szCs w:val="${sz}"/>
+              </w:rPr>
+              <w:t xml:space="preserve">${xmlEsc(text)}</w:t>
+            </w:r>
+          </w:p>
+        </w:tc>
+      `;
     };
 
-    const makeCell = (text, { bg = cellBg, color = cellColor, bold = false, fontSize = 11, rowSpan = 1, colSpan = 1, borders = cellBorders } = {}) => {
-      return new TableCell({
-        children: [
-          new Paragraph({
-            alignment: AlignmentType.CENTER,
-            bidirectional: true,
-            spacing: { before: 15, after: 15 },
-            children: [
-              new TextRun({
-                text: String(text || ""),
-                bold,
-                size: fontSize,
-                color,
-                font: "Tahoma"
-              })
-            ]
-          })
-        ],
-        shading: { fill: bg },
-        verticalAlign: VerticalAlign.CENTER,
-        rowSpan,
-        columnSpan,
-        borders
-      });
-    };
+    const rowsXml = [];
 
-    const tableRows = [];
+    // عنوان الجدول
+    rowsXml.push(`
+      <w:tr>
+        <w:tblHeader/>
+        ${wCell(titleText, { bg: bannerBg, fg: bannerColor, bold: true, sz: 24, gridSpan: totalCols })}
+      </w:tr>
+    `);
 
-    // صف العنوان الرئيسي
-    tableRows.push(
-      new TableRow({
-        tableHeader: true,
-        children: [
-          makeCell(titleText, {
-            bg: bannerBg,
-            color: bannerColor,
-            bold: true,
-            fontSize: 18,
-            colSpan: 2 + classes.length * 2,
-            borders: {
-              top: makeBorder(8, borderColor),
-              bottom: makeBorder(8, borderColor),
-              left: makeBorder(8, borderColor),
-              right: makeBorder(8, borderColor)
-            }
-          })
-        ]
-      })
-    );
+    // الوصف الفرعي
+    rowsXml.push(`
+      <w:tr>
+        <w:tblHeader/>
+        ${wCell(subText, { bg: headerBg, fg: headerColor, bold: true, sz: 18, gridSpan: totalCols })}
+      </w:tr>
+    `);
 
-    // صف الوصف الفرعي
-    tableRows.push(
-      new TableRow({
-        tableHeader: true,
-        children: [
-          makeCell(subText, {
-            bg: headerBg,
-            color: headerColor,
-            bold: true,
-            fontSize: 13,
-            colSpan: 2 + classes.length * 2
-          })
-        ]
-      })
-    );
-
-    // رأس الشعب
-    const h1 = [
-      makeCell("اليوم", { bg: headerBg, color: headerColor, bold: true, fontSize: 12, rowSpan: 2 }),
-      makeCell("الحصة", { bg: headerBg, color: headerColor, bold: true, fontSize: 12, rowSpan: 2 })
-    ];
+    // صف أسماء الشعب
+    let h1 = `
+      <w:tr>
+        <w:tblHeader/>
+        ${wCell("اليوم", { bg: headerBg, fg: headerColor, bold: true, sz: 17, vMerge: 'restart' })}
+        ${wCell("الحصة", { bg: headerBg, fg: headerColor, bold: true, sz: 17, vMerge: 'restart' })}
+    `;
     classes.forEach(c => {
-      h1.push(makeCell(c, { bg: headerBg, color: headerColor, bold: true, fontSize: 12, colSpan: 2 }));
+      h1 += wCell(c, { bg: headerBg, fg: headerColor, bold: true, sz: 17, gridSpan: 2 });
     });
-    tableRows.push(new TableRow({ tableHeader: true, children: h1 }));
+    h1 += `</w:tr>`;
+    rowsXml.push(h1);
 
-    // رأس المادة والمدرس
-    const h2 = [];
+    // صف المادة والمدرس
+    let h2 = `
+      <w:tr>
+        <w:tblHeader/>
+        ${wCell("", { bg: headerBg, fg: headerColor, bold: true, sz: 16, vMerge: 'continue' })}
+        ${wCell("", { bg: headerBg, fg: headerColor, bold: true, sz: 16, vMerge: 'continue' })}
+    `;
     classes.forEach(() => {
-      h2.push(makeCell("المادة", { bg: headerBg, color: headerColor, bold: true, fontSize: 11 }));
-      h2.push(makeCell("المدرس", { bg: headerBg, color: headerColor, bold: true, fontSize: 11 }));
+      h2 += wCell("المادة", { bg: headerBg, fg: headerColor, bold: true, sz: 15 });
+      h2 += wCell("المدرس", { bg: headerBg, fg: headerColor, bold: true, sz: 15 });
     });
-    tableRows.push(new TableRow({ tableHeader: true, children: h2 }));
+    h2 += `</w:tr>`;
+    rowsXml.push(h2);
 
     // صفوف الأيام والحصص
     const domRows = Array.from(document.querySelectorAll('#outBody tr'));
@@ -1094,78 +1196,77 @@
       const day = DAYS[d];
       for (let p = 1; p <= periods; p++) {
         const domRow = domRows.find(r => r.getAttribute('data-day') === day && parseInt(r.getAttribute('data-period'), 10) === p);
-        const cells = [];
+        let rXml = `<w:tr><w:cantSplit/>`;
         if (p === 1) {
-          cells.push(makeCell(day, { bg: headerBg, color: headerColor, bold: true, fontSize: 12, rowSpan: periods }));
+          rXml += wCell(day, { bg: headerBg, fg: headerColor, bold: true, sz: 17, vMerge: 'restart' });
+        } else {
+          rXml += wCell("", { bg: headerBg, fg: headerColor, bold: true, sz: 17, vMerge: 'continue' });
         }
-        cells.push(makeCell(String(p), { bg: headerBg, color: headerColor, bold: true, fontSize: 11 }));
+        rXml += wCell(String(p), { bg: headerBg, fg: headerColor, bold: true, sz: 16 });
 
         for (let idx = 0; idx < classes.length; idx++) {
           const sVal = domRow ? (domRow.querySelector(`.c-subj[data-c="${idx}"]`)?.textContent || "") : "";
           const tVal = domRow ? (domRow.querySelector(`.c-teach[data-c="${idx}"]`)?.textContent || "") : "";
-          cells.push(makeCell(sVal, { bg: cellBg, color: cellColor, bold: false, fontSize: 10 }));
-          cells.push(makeCell(tVal, { bg: cellBg, color: cellColor, bold: false, fontSize: 10 }));
+          rXml += wCell(sVal, { bg: cellBg, fg: cellColor, bold: false, sz: 15 });
+          rXml += wCell(tVal, { bg: cellBg, fg: cellColor, bold: false, sz: 15 });
         }
-        tableRows.push(new TableRow({ cantSplit: true, children: cells }));
+        rXml += `</w:tr>`;
+        rowsXml.push(rXml);
       }
     }
 
-    // صف الملاحظات والتفرغ بالأسفل
+    // سطر التفرغ بالأسفل
     if (footText) {
-      tableRows.push(
-        new TableRow({
-          cantSplit: true,
-          children: [
-            makeCell(footText, {
-              bg: headerBg,
-              color: headerColor,
-              bold: true,
-              fontSize: 12,
-              colSpan: 2 + classes.length * 2,
-              borders: {
-                top: makeBorder(8, borderColor),
-                bottom: makeBorder(8, borderColor),
-                left: makeBorder(8, borderColor),
-                right: makeBorder(8, borderColor)
-              }
-            })
-          ]
-        })
-      );
+      rowsXml.push(`
+        <w:tr>
+          <w:cantSplit/>
+          ${wCell(footText, { bg: headerBg, fg: headerColor, bold: true, sz: 18, gridSpan: totalCols })}
+        </w:tr>
+      `);
     }
 
-    const doc = new Document({
-      sections: [{
-        properties: {
-          page: {
-            size: {
-              orientation: PageOrientation.LANDSCAPE
-            },
-            margin: {
-              top: 180,
-              bottom: 180,
-              left: 180,
-              right: 180
-            }
-          }
-        },
-        children: [
-          new Table({
-            width: { size: 100, type: WidthType.PERCENTAGE },
-            visuallyRightToLeft: true,
-            rows: tableRows
-          })
-        ]
-      }]
-    });
+    const documentXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:body>
+    <w:tbl>
+      <w:tblPr>
+        <w:bidiVisual/>
+        <w:tblW w:w="5000" w:type="pct"/>
+        <w:tblBorders>
+          <w:top w:val="single" w:sz="8" w:space="0" w:color="${borderHex}"/>
+          <w:bottom w:val="single" w:sz="8" w:space="0" w:color="${borderHex}"/>
+          <w:left w:val="single" w:sz="8" w:space="0" w:color="${borderHex}"/>
+          <w:right w:val="single" w:sz="8" w:space="0" w:color="${borderHex}"/>
+          <w:insideH w:val="single" w:sz="4" w:space="0" w:color="${borderHex}"/>
+          <w:insideV w:val="single" w:sz="4" w:space="0" w:color="${borderHex}"/>
+        </w:tblBorders>
+      </w:tblPr>
+      ${rowsXml.join('\n')}
+    </w:tbl>
+    <w:sectPr>
+      <w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/>
+      <w:pgMar w:top="144" w:right="144" w:bottom="144" w:left="144" w:header="0" w:footer="0" w:gutter="0"/>
+    </w:sectPr>
+  </w:body>
+</w:document>`;
 
-    const blob = await Packer.toBlob(doc);
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'الجدول_المدرسي.docx';
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    const contentTypesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+  <Default Extension="xml" ContentType="application/xml"/>
+  <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
+</Types>`;
+
+    const relsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>
+</Relationships>`;
+
+    return createStoredZip([
+      { name: "[Content_Types].xml", data: contentTypesXml },
+      { name: "_rels/.rels", data: relsXml },
+      { name: "word/document.xml", data: documentXml }
+    ]);
   }
 
   applyShapeOnly();
