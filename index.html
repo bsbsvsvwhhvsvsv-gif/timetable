@@ -1,349 +1,722 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>منظومة الجدول المدرسي الذكي</title>
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-    <style>
-        :root {
-            --primary: #1e3a8a;
-            --accent: #facc15;
-            --bg: #f1f5f9;
-            --border: #0f172a;
-        }
-        * { box-sizing: border-box; font-family: 'Cairo', sans-serif; }
-        body { margin: 0; padding: 20px; background: var(--bg); color: #0f172a; }
-        
-        /* لوحة التحكم */
-        .control-panel {
-            background: #fff; padding: 20px; border-radius: 12px;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.08); margin-bottom: 20px;
-        }
-        .panel-header {
-            display: flex; justify-content: space-between; align-items: center;
-            flex-wrap: wrap; gap: 10px; border-bottom: 2px solid #e2e8f0; padding-bottom: 15px; margin-bottom: 15px;
-        }
-        .panel-header h2 { margin: 0; color: var(--primary); font-size: 1.4rem; }
-        .btn-group { display: flex; gap: 8px; flex-wrap: wrap; }
-        button {
-            padding: 8px 16px; border: none; border-radius: 8px; cursor: pointer;
-            font-weight: 700; font-size: 0.9rem; transition: 0.2s; display: inline-flex; align-items: center; gap: 6px;
-        }
-        .btn-primary { background: var(--primary); color: #fff; }
-        .btn-primary:hover { background: #1e40af; }
-        .btn-success { background: #16a34a; color: #fff; }
-        .btn-success:hover { background: #15803d; }
-        .btn-warning { background: #eab308; color: #000; }
-        .btn-info { background: #0284c7; color: #fff; }
-        .btn-danger { background: #dc2626; color: #fff; }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مصفوفة الجداول المدرسية الذكية</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-app: #090d16;
+      --bg-card: #111827;
+      --bg-soft: #1a2336;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent: #eab308;
+      --accent-2: #10b981;
+      --border: #283548;
 
-        .grid-inputs {
-            display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 15px;
-        }
-        .input-box label { display: block; font-size: 0.85rem; font-weight: 700; margin-bottom: 4px; color: #334155; }
-        .input-box input, .input-box select {
-            width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.9rem;
-        }
+      /* ألوان الجدول الافتراضية (رسمي أنيق) */
+      --t-header: #1e293b;
+      --t-header-text: #f8fafc;
+      --t-banner: #eab308;
+      --t-banner-text: #0f172a;
+      --t-cell-bg: #111827;
+      --t-cell-text: #e2e8f0;
+      --t-grid: #334155;
+    }
 
-        /* منطقة إضافة المدرسين */
-        .teacher-form {
-            display: flex; gap: 10px; flex-wrap: wrap; align-items: end;
-            background: #f8fafc; padding: 12px; border-radius: 8px; border: 1px solid #e2e8f0;
-        }
-        .teacher-list {
-            display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px;
-        }
-        .teacher-tag {
-            background: #e0e7ff; color: #1e3a8a; padding: 4px 10px; border-radius: 20px;
-            font-size: 0.85rem; font-weight: 600; display: flex; align-items: center; gap: 6px;
-        }
-        .teacher-tag span.remove { cursor: pointer; color: #dc2626; font-weight: 800; }
+    * { box-sizing: border-box; font-family: 'Cairo', sans-serif; }
+    body {
+      margin: 0;
+      padding: 14px;
+      background: var(--bg-app);
+      color: var(--text-main);
+      line-height: 1.5;
+    }
 
-        /* ورقة الجدول للطباعة */
-        .sheet-container {
-            background: #fff; padding: 15px; border-radius: 8px;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.08); overflow-x: auto;
-        }
-        .timetable-header {
-            background: var(--accent); border: 2px solid var(--border);
-            text-align: center; padding: 8px; font-size: 1.3rem; font-weight: 800;
-        }
-        .timetable-subheader {
-            text-align: center; font-weight: 700; font-size: 1rem;
-            padding: 5px; border-left: 2px solid var(--border); border-right: 2px solid var(--border);
-            background: #fff;
-        }
-        table {
-            width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 0.72rem;
-        }
-        th, td {
-            border: 1px solid var(--border); text-align: center; padding: 3px 2px;
-            word-wrap: break-word;
-        }
-        thead th { background: #cbd5e1; font-weight: 800; }
-        .sub-th { background: #e2e8f0; font-size: 0.65rem; }
-        .day-cell {
-            background: #e2e8f0; font-weight: 800; font-size: 0.9rem;
-            writing-mode: vertical-rl; transform: rotate(180deg); width: 28px;
-        }
-        .period-cell { background: #f1f5f9; font-weight: 800; width: 24px; }
-        td[contenteditable="true"]:focus {
-            background: #fef9c3; outline: 2px solid var(--primary);
-        }
-        .conflict-cell { background: #fecaca !important; color: #991b1b; font-weight: bold; }
-        .timetable-footer {
-            border: 2px solid var(--border); border-top: none; padding: 8px;
-            font-weight: 700; font-size: 0.9rem; text-align: center; background: #f8fafc;
-        }
+    .wrap { max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
 
-        /* إعدادات الطباعة */
-        @media print {
-            @page { size: A4 landscape; margin: 5mm; }
-            body { background: #fff; padding: 0; }
-            .control-panel { display: none !important; }
-            .sheet-container { box-shadow: none; padding: 0; overflow: visible; }
-            table { font-size: 0.65rem; }
-            .timetable-header { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-            thead th, .day-cell, .period-cell { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-        }
-    </style>
+    /* رأس الموقع */
+    .top-bar {
+      background: linear-gradient(135deg, #111827 0%, #172554 100%);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .top-bar h1 { margin: 0; font-size: 1.35rem; font-weight: 800; color: #fff; }
+    .top-bar p { margin: 2px 0 0; font-size: 0.85rem; color: #cbd5e1; }
+
+    .nav-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+    .tab-btn {
+      background: var(--bg-soft);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      padding: 9px 14px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .tab-btn.active {
+      background: var(--accent);
+      color: #090d16;
+      border-color: var(--accent);
+    }
+
+    /* البطاقات */
+    .section-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      display: none;
+    }
+    .section-card.active { display: block; }
+    .section-title {
+      margin: 0 0 14px;
+      font-size: 1.08rem;
+      font-weight: 800;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+
+    .field label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #cbd5e1;
+      margin-bottom: 5px;
+    }
+    .field input, .field select, .field textarea {
+      width: 100%;
+      background: var(--bg-soft);
+      color: #fff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 0.9rem;
+      outline: none;
+    }
+    .field input:focus, .field select:focus, .field textarea:focus {
+      border-color: var(--accent);
+    }
+    .field textarea { min-height: 110px; resize: vertical; }
+
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-weight: 800;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: 0.2s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn-gold { background: var(--accent); color: #090d16; }
+    .btn-gold:hover { filter: brightness(1.08); }
+    .btn-emerald { background: var(--accent-2); color: #052e16; }
+    .btn-emerald:hover { filter: brightness(1.08); }
+    .btn-dark { background: var(--bg-soft); color: #f8fafc; border: 1px solid var(--border); }
+    .btn-dark:hover { background: #24324a; }
+
+    .actions-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+
+    /* تقرير التدقيق الذكي */
+    .audit-box {
+      margin-top: 14px;
+      background: #0d1424;
+      border: 1px solid #263652;
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 0.86rem;
+    }
+    .audit-ok { color: #34d399; font-weight: 700; }
+    .audit-fix { color: #fbbf24; }
+    .audit-err { color: #f87171; }
+
+    /* منطقة الجدول */
+    .table-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+    }
+    .table-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .table-scroll {
+      width: 100%;
+      overflow-x: auto;
+      border-radius: 10px;
+    }
+
+    #printArea {
+      background: var(--t-cell-bg);
+      color: var(--t-cell-text);
+      border: 2px solid var(--t-grid);
+      border-radius: 10px;
+      overflow: hidden;
+      min-width: 780px;
+    }
+    .sheet-banner {
+      background: var(--t-banner);
+      color: var(--t-banner-text);
+      text-align: center;
+      font-weight: 800;
+      font-size: 1.15rem;
+      padding: 8px 12px;
+      border-bottom: 2px solid var(--t-grid);
+    }
+    .sheet-meta {
+      background: var(--t-header);
+      color: var(--t-header-text);
+      text-align: center;
+      font-weight: 700;
+      font-size: 0.9rem;
+      padding: 5px 10px;
+      border-bottom: 1px solid var(--t-grid);
+    }
+
+    table.schedule-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      font-size: 0.72rem;
+    }
+    table.schedule-table th,
+    table.schedule-table td {
+      border: 1px solid var(--t-grid);
+      text-align: center;
+      padding: 4px 2px;
+      word-break: break-word;
+    }
+    table.schedule-table thead th {
+      background: var(--t-header);
+      color: var(--t-header-text);
+      font-weight: 800;
+    }
+    .day-col {
+      background: var(--t-header) !important;
+      color: var(--t-header-text) !important;
+      font-weight: 800;
+      width: 30px;
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+    }
+    .period-col {
+      background: rgba(148, 163, 184, 0.14);
+      font-weight: 800;
+      width: 26px;
+    }
+    td[contenteditable="true"] { cursor: text; }
+    td[contenteditable="true"]:focus {
+      outline: 2px solid var(--accent);
+      background: rgba(234, 179, 8, 0.15);
+    }
+    .sheet-footer {
+      background: var(--t-header);
+      color: var(--t-header-text);
+      border-top: 2px solid var(--t-grid);
+      padding: 7px 12px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    /* أنماط القوالب الـ 16 */
+    .theme-royal-gold { --t-banner: #eab308; --t-banner-text: #090d16; --t-header: #172554; --t-header-text: #f8fafc; --t-cell-bg: #0f172a; --t-cell-text: #e2e8f0; --t-grid: #334155; }
+    .theme-emerald-night { --t-banner: #10b981; --t-banner-text: #052e16; --t-header: #064e3b; --t-header-text: #ecfdf5; --t-cell-bg: #0b1917; --t-cell-text: #d1fae5; --t-grid: #1f4d43; }
+    .theme-crimson-exec { --t-banner: #f43f5e; --t-banner-text: #ffffff; --t-header: #4c0519; --t-header-text: #ffe4e6; --t-cell-bg: #170b10; --t-cell-text: #ffe4e6; --t-grid: #5c1b2c; }
+    .theme-indigo-pro { --t-banner: #6366f1; --t-banner-text: #ffffff; --t-header: #1e1b4b; --t-header-text: #e0e7ff; --t-cell-bg: #0e1024; --t-cell-text: #e0e7ff; --t-grid: #312e81; }
+    .theme-amber-sand { --t-banner: #f59e0b; --t-banner-text: #1c1917; --t-header: #451a03; --t-header-text: #fef3c7; --t-cell-bg: #17120c; --t-cell-text: #fde68a; --t-grid: #5c3a16; }
+    .theme-cyan-tech { --t-banner: #06b6d4; --t-banner-text: #083344; --t-header: #164e63; --t-header-text: #cffafe; --t-cell-bg: #091820; --t-cell-text: #cffafe; --t-grid: #1e495c; }
+    .theme-violet-luxury { --t-banner: #a855f7; --t-banner-text: #ffffff; --t-header: #3b0764; --t-header-text: #f3e8ff; --t-cell-bg: #130b1d; --t-cell-text: #f3e8ff; --t-grid: #581c87; }
+    .theme-teal-modern { --t-banner: #14b8a6; --t-banner-text: #042f2e; --t-header: #134e4a; --t-header-text: #ccfbf1; --t-cell-bg: #091918; --t-cell-text: #ccfbf1; --t-grid: #1f5450; }
+    .theme-slate-steel { --t-banner: #94a3b8; --t-banner-text: #0f172a; --t-header: #1e293b; --t-header-text: #f1f5f9; --t-cell-bg: #0f172a; --t-cell-text: #cbd5e1; --t-grid: #475569; }
+    .theme-lime-fresh { --t-banner: #84cc16; --t-banner-text: #1a2e05; --t-header: #365314; --t-header-text: #ecfccb; --t-cell-bg: #101809; --t-cell-text: #ecfccb; --t-grid: #3f6212; }
+    .theme-orange-sunset { --t-banner: #fb923c; --t-banner-text: #1c1917; --t-header: #431407; --t-header-text: #ffedd5; --t-cell-bg: #180e09; --t-cell-text: #fed7aa; --t-grid: #6b2710; }
+    .theme-sky-ocean { --t-banner: #38bdf8; --t-banner-text: #082f49; --t-header: #0c4a6e; --t-header-text: #e0f2fe; --t-cell-bg: #091722; --t-cell-text: #e0f2fe; --t-grid: #1b4b6b; }
+    .theme-rose-velvet { --t-banner: #ec4899; --t-banner-text: #ffffff; --t-header: #500724; --t-header-text: #fce7f3; --t-cell-bg: #180a12; --t-cell-text: #fbcfe8; --t-grid: #6b1639; }
+    .theme-bronze-classic { --t-banner: #d97706; --t-banner-text: #fffbeb; --t-header: #292524; --t-header-text: #fde68a; --t-cell-bg: #141210; --t-cell-text: #e7e5e4; --t-grid: #57534e; }
+    .theme-cobalt-deep { --t-banner: #3b82f6; --t-banner-text: #ffffff; --t-header: #172554; --t-header-text: #dbeafe; --t-cell-bg: #0b1120; --t-cell-text: #dbeafe; --t-grid: #1e3a8a; }
+    .theme-mint-dark { --t-banner: #34d399; --t-banner-text: #064e3b; --t-header: #111827; --t-header-text: #a7f3d0; --t-cell-bg: #090d16; --t-cell-text: #d1fae5; --t-grid: #1f2937; }
+
+    @media print {
+      @page { size: A4 landscape; margin: 5mm; }
+      body { background: #fff !important; padding: 0 !important; }
+      .top-bar, .section-card, .table-toolbar { display: none !important; }
+      .table-card, .table-scroll { border: none !important; padding: 0 !important; overflow: visible !important; }
+      #printArea {
+        min-width: 100% !important;
+        border-radius: 0 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      table.schedule-table { font-size: 0.65rem; }
+      th, td { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+  </style>
 </head>
 <body>
+<div class="wrap">
 
-<div class="control-panel">
-    <div class="panel-header">
-        <h2>🏫 منظومة الجدول المدرسي الذكي</h2>
-        <div class="btn-group">
-            <button class="btn-primary" onclick="autoDistribute()">🤖 توزيع ذكي تلقائي (بدون تعارض)</button>
-            <button class="btn-warning" onclick="checkConflicts()">🔍 فحص التعارضات</button>
-            <button class="btn-success" onclick="window.print()">🖨️ طباعة / حفظ PDF</button>
-            <button class="btn-info" onclick="exportToWord()">📄 تصدير Word (.doc)</button>
-            <button class="btn-info" onclick="exportToExcel()">📊 تصدير Excel (.csv)</button>
-            <button class="btn-danger" onclick="clearTable()">🗑️ تفريغ الجدول</button>
-        </div>
+  <!-- الشريط العلوي والتنقل بين الأقسام الثلاثة -->
+  <header class="top-bar">
+    <div>
+      <h1>⚡ منظومة الجداول المدرسية الذكية</h1>
+      <p>قوالب فارغة رسمية • توزيع وتدقيق ذكي • تصدير بصيغ متعددة</p>
+    </div>
+    <nav class="nav-tabs">
+      <button class="tab-btn active" onclick="switchTab('tab-templates', this)">1️⃣ القوالب والألوان (16 شكل)</button>
+      <button class="tab-btn" onclick="switchTab('tab-ai', this)">2️⃣ الذكاء الاصطناعي والمدقق</button>
+      <button class="tab-btn" onclick="switchTab('tab-export', this)">3️⃣ صيغ الملفات والتصدير</button>
+    </nav>
+  </header>
+
+  <!-- القسم 1: أكثر من 15 صيغة شكل جدول فارغ رسمي وألوان مميزة -->
+  <section id="tab-templates" class="section-card active">
+    <h2 class="section-title">🎨 القسم الأول: اختيار شكل الجدول الفارغ والألوان</h2>
+    <div class="grid-3">
+      <div class="field">
+        <label>اختر صيغة / قالب الجدول (16 شكل):</label>
+        <select id="templateSelect" onchange="applyTemplate()">
+          <option value="theme-royal-gold" data-label="قالب ملكي ذهبي رسمي">1. قالب ملكي ذهبي رسمي</option>
+          <option value="theme-emerald-night" data-label="قالب زمردي ليلي هادئ">2. قالب زمردي ليلي هادئ</option>
+          <option value="theme-crimson-exec" data-label="قالب قرمزي تنفيذي">3. قالب قرمزي تنفيذي</option>
+          <option value="theme-indigo-pro" data-label="قالب نيلي احترافي">4. قالب نيلي احترافي</option>
+          <option value="theme-amber-sand" data-label="قالب كهرماني دافئ">5. قالب كهرماني دافئ</option>
+          <option value="theme-cyan-tech" data-label="قالب سماوي عصري">6. قالب سماوي عصري</option>
+          <option value="theme-violet-luxury" data-label="قالب بنفسجي فاخر">7. قالب بنفسجي فاخر</option>
+          <option value="theme-teal-modern" data-label="قالب تركوازي حديث">8. قالب تركوازي حديث</option>
+          <option value="theme-slate-steel" data-label="قالب فولاذي رسمي">9. قالب فولاذي رسمي</option>
+          <option value="theme-lime-fresh" data-label="قالب ليموني متوازن">10. قالب ليموني متوازن</option>
+          <option value="theme-orange-sunset" data-label="قالب برتقالي غروبي">11. قالب برتقالي غروبي</option>
+          <option value="theme-sky-ocean" data-label="قالب أزرق محيطي">12. قالب أزرق محيطي</option>
+          <option value="theme-rose-velvet" data-label="قالب وردي مخملي">13. قالب وردي مخملي</option>
+          <option value="theme-bronze-classic" data-label="قالب برونزي كلاسيكي">14. قالب برونزي كلاسيكي</option>
+          <option value="theme-cobalt-deep" data-label="قالب كوبالت عميق">15. قالب كوبالت عميق</option>
+          <option value="theme-mint-dark" data-label="قالب نعناعي داكن مريح">16. قالب نعناعي داكن مريح</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>عدد الحصص اليومية:</label>
+        <select id="periodsSelect" onchange="rebuildBlankTable()">
+          <option value="5">5 حصص</option>
+          <option value="6" selected>6 حصص</option>
+          <option value="7">7 حصص</option>
+          <option value="8">8 حصص</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>الشعب (مفصولة بفاصلة):</label>
+        <input id="classesField" type="text" value="الأول أ, الأول ب, الأول ج, الأول د, الثاني أ, الثاني ب, الثاني ج, الثاني د, الثاني هـ, الثالث أ, الثالث ب, الثالث ج, الثالث د" onchange="rebuildBlankTable()" />
+      </div>
     </div>
 
-    <div class="grid-inputs">
-        <div class="input-box">
-            <label>اسم المدرسة والعام الدراسي:</label>
-            <input type="text" id="schoolTitle" value="جدول الدروس اليومية في مدرسة العروة الوثقى للعام الدراسي ٢٠٢٧/٢٠٢٦" oninput="updateHeaders()">
-        </div>
-        <div class="input-box">
-            <label>الشعب (افصل بينها بفاصلة):</label>
-            <input type="text" id="classesInput" value="الأول أ, الأول ب, الأول ج, الأول د, الثاني أ, الثاني ب, الثاني ج, الثاني د, الثاني هـ, الثالث أ, الثالث ب, الثالث ج, الثالث د" onchange="buildTable()">
-        </div>
-        <div class="input-box">
-            <label>ملاحظات التفرغ (أسفل الجدول):</label>
-            <input type="text" id="footerNote" value="التفرغ : ريام الخميس  |  نور وأحمد الاثنين  |  رهام الثلاثاء  |  توزيع مواقع الحصص لكل مدرس بفارق لا يزيد على حصة واحدة" oninput="updateHeaders()">
-        </div>
+    <div class="actions-row">
+      <button class="btn btn-gold" onclick="rebuildBlankTable()">✨ إنشاء جدول فارغ نظيف</button>
+      <button class="btn btn-dark" onclick="clearCellsOnly()">🧹 تفريغ الحصص فقط</button>
+    </div>
+  </section>
+
+  <!-- القسم 2: الذكاء الاصطناعي والمدقق الذكي -->
+  <section id="tab-ai" class="section-card">
+    <h2 class="section-title">🧠 القسم الثاني: الذكاء الاصطناعي المدقق والمرتب</h2>
+
+    <div class="grid-3">
+      <div class="field">
+        <label>اسم المدرسة والعنوان:</label>
+        <input id="aiSchoolName" type="text" value="جدول الدروس اليومية — مدرسة العروة الوثقى (2026 / 2027)" />
+      </div>
+      <div class="field">
+        <label>عدد الحصص المطلوبة يومياً:</label>
+        <input id="aiPeriodsCount" type="number" min="4" max="9" value="6" />
+      </div>
+      <div class="field">
+        <label>ملاحظات تحت الجدول (التفرغ وغيرها):</label>
+        <input id="aiFooterNote" type="text" value="التفرغ: ريام الخميس | نور وأحمد الاثنين | رهام الثلاثاء" />
+      </div>
     </div>
 
-    <div class="teacher-form">
-        <div class="input-box">
-            <label>اسم المدرس:</label>
-            <input type="text" id="tName" placeholder="مثال: ريام">
-        </div>
-        <div class="input-box">
-            <label>المادة:</label>
-            <input type="text" id="tSubject" placeholder="مثال: رياضيات">
-        </div>
-        <div class="input-box" style="width: 100px;">
-            <label>عدد الحصص:</label>
-            <input type="number" id="tQuota" value="12" min="1" max="30">
-        </div>
-        <div class="input-box">
-            <label>يوم التفرغ (العطلة):</label>
-            <select id="tOffDay">
-                <option value="">لا يوجد</option>
-                <option value="الأحد">الأحد</option>
-                <option value="الاثنين">الاثنين</option>
-                <option value="الثلاثاء">الثلاثاء</option>
-                <option value="الأربعاء">الأربعاء</option>
-                <option value="الخميس">الخميس</option>
-            </select>
-        </div>
-        <button class="btn-primary" onclick="addTeacher()">➕ إضافة مدرس</button>
+    <div class="field" style="margin-top: 12px;">
+      <label>المساحة المفتوحة — اكتب كل التفاصيل أو الفكرة الأساسية (المدرسين، المواد، عدد الحصص، أيام التفرغ، أي شروط):</label>
+      <textarea id="aiPromptBox" placeholder="مثال:
+ريام عربي 15 حصة تفرغ الخميس
+نور إنكليزي 15 حصة تفرغ الاثنين
+أحمد رياضيات 15 حصة تفرغ الاثنين
+رهام علوم 15 حصة تفرغ الثلاثاء
+وزع بدون أي تعارض وبشكل متوازن على الشعب."></textarea>
     </div>
-    <div class="teacher-list" id="teacherList"></div>
-</div>
 
-<div class="sheet-container" id="exportArea">
-    <div class="timetable-header" id="displayTitle">جدول الدروس اليومية في مدرسة العروة الوثقى للعام الدراسي ٢٠٢٧/٢٠٢٦</div>
-    <div class="timetable-subheader" id="displaySubTitle">13 شعبة • 6 حصص يومياً</div>
-    <table id="timetable">
-        <thead id="tableHead"></thead>
-        <tbody id="tableBody"></tbody>
-    </table>
-    <div class="timetable-footer" id="displayFooter">
-        التفرغ : ريام الخميس  |  نور وأحمد الاثنين  |  رهام الثلاثاء  |  توزيع مواقع الحصص لكل مدرس بفارق لا يزيد على حصة واحدة
+    <div class="actions-row">
+      <button class="btn btn-emerald" onclick="runSmartAIAndAudit()">🚀 تدقيق وتوزيع ذكي بدون أخطاء</button>
+      <button class="btn btn-dark" onclick="auditCurrentTable()">🛡️ فحص الجدول الحالي وتصحيحه</button>
     </div>
+
+    <div id="auditReport" class="audit-box">
+      <span class="audit-ok">جاهز للتدقيق:</span> أدخل بياناتك أو اضغط على "تدقيق وتوزيع ذكي بدون أخطاء" ليقوم المحرك بفحص التعارضات، أيام التفرغ، وعدد الحصص قبل تعبئة الجدول.
+    </div>
+  </section>
+
+  <!-- القسم 3: قائمة صيغ الملفات والتصدير -->
+  <section id="tab-export" class="section-card">
+    <h2 class="section-title">📦 القسم الثالث: اختيار صيغة الملف وتصديره</h2>
+    <div class="grid-2">
+      <div class="field">
+        <label>اختر صيغة الملف المطلوبة:</label>
+        <select id="exportFormatSelect">
+          <option value="pdf">PDF / طباعة مباشرة (A4 أفقي مرتب)</option>
+          <option value="doc">Word (.doc) قابل للتعديل في Microsoft Word</option>
+          <option value="csv">Excel (.csv) جدول بيانات للأكسل</option>
+          <option value="html">صفحة ويب مستقلة (.html)</option>
+          <option value="json">نسخة بيانات منظمة (.json)</option>
+        </select>
+      </div>
+      <div class="field" style="display:flex; align-items:flex-end;">
+        <button class="btn btn-gold" style="width:100%;" onclick="executeExport()">⬇️ تنفيذ وتنزيل الملف الآن</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- منطقة عرض الجدول -->
+  <section class="table-card">
+    <div class="table-toolbar">
+      <div id="activeTemplateBadge" style="font-size:0.86rem; color:var(--accent); font-weight:700;">
+        القالب النشط: قالب ملكي ذهبي رسمي
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn btn-dark" onclick="window.print()">🖨️ طباعة / PDF</button>
+        <button class="btn btn-emerald" onclick="exportDoc()">📄 Word</button>
+        <button class="btn btn-dark" onclick="exportCsv()">📊 Excel</button>
+      </div>
+    </div>
+
+    <div class="table-scroll">
+      <div id="printArea" class="theme-royal-gold">
+        <div id="sheetBanner" class="sheet-banner">جدول الدروس اليومية — مدرسة العروة الوثقى (2026 / 2027)</div>
+        <div id="sheetMeta" class="sheet-meta">13 شعبة • 6 حصص يومياً</div>
+        <table class="schedule-table" id="mainScheduleTable">
+          <thead id="scheduleHead"></thead>
+          <tbody id="scheduleBody"></tbody>
+        </table>
+        <div id="sheetFooter" class="sheet-footer">التفرغ: ريام الخميس | نور وأحمد الاثنين | رهام الثلاثاء</div>
+      </div>
+    </div>
+  </section>
+
 </div>
 
 <script>
-    const days = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس"];
-    const periodsPerDay = 6;
-    let teachers = [
-        { name: "ريام", subject: "عربي", quota: 15, offDay: "الخميس" },
-        { name: "نور", subject: "إنكليزي", quota: 15, offDay: "الاثنين" },
-        { name: "أحمد", subject: "رياضيات", quota: 15, offDay: "الاثنين" },
-        { name: "رهام", subject: "علوم", quota: 15, offDay: "الثلاثاء" }
-    ];
+  const DAYS = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس"];
 
-    function updateHeaders() {
-        document.getElementById('displayTitle').innerText = document.getElementById('schoolTitle').value;
-        document.getElementById('displayFooter').innerText = document.getElementById('footerNote').value;
-    }
+  function switchTab(tabId, btn) {
+    document.querySelectorAll('.section-card').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(tabId).classList.add('active');
+    if (btn) btn.classList.add('active');
+  }
 
-    function renderTeachers() {
-        const list = document.getElementById('teacherList');
-        list.innerHTML = teachers.map((t, i) => `
-            <div class="teacher-tag">
-                ${t.name} (${t.subject}) - ${t.quota} حصة ${t.offDay ? `| تفرغ: ${t.offDay}` : ''}
-                <span class="remove" onclick="removeTeacher(${i})">×</span>
-            </div>
-        `).join('');
-    }
+  function applyTemplate() {
+    const sel = document.getElementById('templateSelect');
+    const area = document.getElementById('printArea');
+    area.className = sel.value;
+    const label = sel.options[sel.selectedIndex].getAttribute('data-label') || sel.value;
+    document.getElementById('activeTemplateBadge').innerText = `القالب النشط: ${label}`;
+  }
 
-    function addTeacher() {
-        const name = document.getElementById('tName').value.trim();
-        const subject = document.getElementById('tSubject').value.trim();
-        const quota = parseInt(document.getElementById('tQuota').value) || 10;
-        const offDay = document.getElementById('tOffDay').value;
-        if (!name || !subject) return alert("يرجى إدخال اسم المدرس والمادة");
-        teachers.push({ name, subject, quota, offDay });
-        document.getElementById('tName').value = '';
-        document.getElementById('tSubject').value = '';
-        renderTeachers();
-    }
+  function getClassesList() {
+    const raw = document.getElementById('classesField').value;
+    const list = raw.split(',').map(s => s.trim()).filter(Boolean);
+    return list.length ? list : ["الأول أ", "الأول ب"];
+  }
 
-    function removeTeacher(index) {
-        teachers.splice(index, 1);
-        renderTeachers();
-    }
+  function getPeriodsCount() {
+    const p = parseInt(document.getElementById('periodsSelect').value, 10);
+    return (!isNaN(p) && p >= 1 && p <= 10) ? p : 6;
+  }
 
-    function getClasses() {
-        return document.getElementById('classesInput').value.split(',').map(c => c.trim()).filter(c => c);
-    }
+  function rebuildBlankTable() {
+    const classes = getClassesList();
+    const periods = getPeriodsCount();
 
-    function buildTable() {
-        const classes = getClasses();
-        document.getElementById('displaySubTitle').innerText = `${classes.length} شعبة • ${periodsPerDay} حصص يومياً`;
+    document.getElementById('sheetBanner').innerText = document.getElementById('aiSchoolName').value.trim() || "جدول الدروس اليومية";
+    document.getElementById('sheetMeta').innerText = `${classes.length} شعبة • ${periods} حصص يومياً`;
+    document.getElementById('sheetFooter').innerText = document.getElementById('aiFooterNote').value.trim();
 
-        // بناء الرأس
-        let headHTML = `<tr><th rowspan="2" style="width:28px;">اليوم</th><th rowspan="2" style="width:24px;">الحصة</th>`;
-        classes.forEach(c => headHTML += `<th colspan="2">${c}</th>`);
-        headHTML += `</tr><tr>`;
-        classes.forEach(() => headHTML += `<th class="sub-th">المادة</th><th class="sub-th">المدرس</th>`);
-        headHTML += `</tr>`;
-        document.getElementById('tableHead').innerHTML = headHTML;
+    let thead = `<tr><th rowspan="2">اليوم</th><th rowspan="2">الحصة</th>`;
+    classes.forEach(cls => {
+      thead += `<th colspan="2">${escapeHtml(cls)}</th>`;
+    });
+    thead += `</tr><tr>`;
+    classes.forEach(() => {
+      thead += `<th>المادة</th><th>المدرس</th>`;
+    });
+    thead += `</tr>`;
+    document.getElementById('scheduleHead').innerHTML = thead;
 
-        // بناء الجسم
-        let bodyHTML = '';
-        days.forEach(day => {
-            for (let p = 1; p <= periodsPerDay; p++) {
-                bodyHTML += `<tr data-day="${day}" data-period="${p}">`;
-                if (p === 1) {
-                    bodyHTML += `<td class="day-cell" rowspan="${periodsPerDay}">${day}</td>`;
-                }
-                bodyHTML += `<td class="period-cell">${p}</td>`;
-                classes.forEach((c, idx) => {
-                    bodyHTML += `<td contenteditable="true" class="subj-cell" data-class="${idx}"></td>`;
-                    bodyHTML += `<td contenteditable="true" class="teach-cell" data-class="${idx}"></td>`;
-                });
-                bodyHTML += `</tr>`;
-            }
+    let tbody = '';
+    DAYS.forEach(day => {
+      for (let p = 1; p <= periods; p++) {
+        tbody += `<tr data-day="${day}" data-period="${p}">`;
+        if (p === 1) {
+          tbody += `<td class="day-col" rowspan="${periods}">${day}</td>`;
+        }
+        tbody += `<td class="period-col">${p}</td>`;
+        classes.forEach((_, idx) => {
+          tbody += `<td contenteditable="true" class="cell-subj" data-cls="${idx}"></td>`;
+          tbody += `<td contenteditable="true" class="cell-teach" data-cls="${idx}"></td>`;
         });
-        document.getElementById('tableBody').innerHTML = bodyHTML;
-    }
+        tbody += `</tr>`;
+      }
+    });
+    document.getElementById('scheduleBody').innerHTML = tbody;
+  }
 
-    // خوارزمية التوزيع الذكي ومنع التعارض
-    function autoDistribute() {
-        clearTable();
-        const classes = getClasses();
-        let remainingQuotas = teachers.map(t => ({ ...t, left: t.quota }));
+  function clearCellsOnly() {
+    document.querySelectorAll('#scheduleBody td[contenteditable="true"]').forEach(td => {
+      td.innerText = '';
+    });
+  }
 
-        const rows = document.querySelectorAll('#tableBody tr');
-        rows.forEach(row => {
-            const day = row.getAttribute('data-day');
-            let busyTeachersInPeriod = new Set();
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, m => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[m]));
+  }
 
-            classes.forEach((cls, clsIdx) => {
-                // اختيار مدرس متاح (عنده حصص متبقية، مو يوم تفرغه، وما عنده درس بنفس الحصة)
-                let available = remainingQuotas.filter(t => t.left > 0 && t.offDay !== day && !busyTeachersInPeriod.has(t.name));
-                if (available.length > 0) {
-                    // اختيار عشوائي متوازن
-                    available.sort((a, b) => b.left - a.left);
-                    let chosen = available[Math.floor(Math.random() * Math.min(3, available.length))];
-                    
-                    row.querySelector(`.subj-cell[data-class="${clsIdx}"]`).innerText = chosen.subject;
-                    row.querySelector(`.teach-cell[data-class="${clsIdx}"]`).innerText = chosen.name;
-                    
-                    chosen.left--;
-                    busyTeachersInPeriod.add(chosen.name);
-                }
-            });
+  // محلل النص الذكي لاستخراج المدرسين والمواد والحصص وأيام التفرغ
+  function parsePromptTeachers(text) {
+    const lines = text.split(/\n+/).map(l => l.trim()).filter(Boolean);
+    const parsed = [];
+
+    lines.forEach(line => {
+      // استخراج يوم التفرغ إن وجد
+      let offDay = "";
+      for (const d of DAYS) {
+        if (line.includes("تفرغ " + d) || line.includes("عطلة " + d) || line.includes(d)) {
+          if (line.includes("تفرغ") || line.includes("عطلة") || line.includes("إجازة")) {
+            offDay = d;
+          }
+        }
+      }
+
+      // استخراج عدد الحصص
+      const quotaMatch = line.match(/(\d+)\s*(حصة|حصص)?/);
+      const quota = quotaMatch ? parseInt(quotaMatch[1], 10) : 12;
+
+      // تنظيف السطر لاستخراج الاسم والمادة
+      let clean = line
+        .replace(/(\d+)\s*(حصة|حصص)?/g, '')
+        .replace(/(تفرغ|عطلة|إجازة|بدون|تعارض|وزع|بشكل|متوازن|على|الشعب)/g, ' ');
+      DAYS.forEach(d => { clean = clean.replaceAll(d, ' '); });
+      const tokens = clean.split(/[\s،,-]+/).map(t => t.trim()).filter(Boolean);
+
+      if (tokens.length >= 2) {
+        parsed.push({
+          name: tokens[0],
+          subject: tokens[1],
+          quota: Math.max(1, quota),
+          offDay
         });
-        checkConflicts();
-    }
-
-    // فحص التعارضات (نفس المدرس بحصتين بنفس الوقت)
-    function checkConflicts() {
-        document.querySelectorAll('.conflict-cell').forEach(el => el.classList.remove('conflict-cell'));
-        let conflicts = 0;
-        document.querySelectorAll('#tableBody tr').forEach(row => {
-            let seen = {};
-            row.querySelectorAll('.teach-cell').forEach(cell => {
-                let name = cell.innerText.trim();
-                if (name) {
-                    if (seen[name]) {
-                        cell.classList.add('conflict-cell');
-                        seen[name].classList.add('conflict-cell');
-                        conflicts++;
-                    } else {
-                        seen[name] = cell;
-                    }
-                }
-            });
+      } else if (tokens.length === 1) {
+        parsed.push({
+          name: tokens[0],
+          subject: "مادة عامة",
+          quota: Math.max(1, quota),
+          offDay
         });
-        if (conflicts > 0) alert(`تم اكتشاف ${conflicts} تعارض! تم تظليلها باللون الأحمر.`);
+      }
+    });
+
+    return parsed;
+  }
+
+  // محرك الذكاء الاصطناعي والمدقق الصارم قبل التطبيق
+  function runSmartAIAndAudit() {
+    const school = document.getElementById('aiSchoolName').value.trim() || "جدول الدروس اليومية";
+    const aiPeriods = parseInt(document.getElementById('aiPeriodsCount').value, 10) || 6;
+    const footer = document.getElementById('aiFooterNote').value.trim();
+    const promptText = document.getElementById('aiPromptBox').value.trim();
+
+    document.getElementById('periodsSelect').value = String(Math.min(8, Math.max(5, aiPeriods)));
+    document.getElementById('sheetBanner').innerText = school;
+    document.getElementById('sheetFooter').innerText = footer;
+
+    rebuildBlankTable();
+
+    const teachers = parsePromptTeachers(promptText);
+    const notes = [];
+
+    if (!teachers.length) {
+      document.getElementById('auditReport').innerHTML =
+        `<span class="audit-err">⚠️ لم يتم العثور على أسماء مدرسين واضحة في النص.</span> اكتب كل مدرس بسطر مثل: <b>أحمد رياضيات 15 تفرغ الاثنين</b>`;
+      return;
     }
 
-    function clearTable() {
-        document.querySelectorAll('#tableBody td[contenteditable="true"]').forEach(td => {
-            td.innerText = '';
-            td.classList.remove('conflict-cell');
-        });
+    const classes = getClassesList();
+    const totalSlots = DAYS.length * getPeriodsCount() * classes.length;
+    const requestedSlots = teachers.reduce((sum, t) => sum + t.quota, 0);
+
+    if (requestedSlots > totalSlots) {
+      notes.push(`<div class="audit-fix">• تنبيه تدقيق: مجموع الحصص المطلوبة (${requestedSlots}) أكبر من سعة الجدول (${totalSlots})، تم توزيع أقصى ما تسمح به الحصص بدون تعارض.</div>`);
     }
 
-    // تصدير إلى Word
-    function exportToWord() {
-        const html = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
-        <head><meta charset='utf-8'><style>table{border-collapse:collapse;width:100%;direction:rtl;font-family:Arial;} th,td{border:1px solid #000;text-align:center;padding:4px;font-size:11px;}</style></head>
-        <body dir="rtl">${document.getElementById('exportArea').innerHTML}</body></html>`;
-        const blob = new Blob(['\ufeff', html], { type: 'application/msword' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url; a.download = 'جدول_الدروس.doc'; a.click();
+    // توزيع متوازن مع منع التعارض واحترام التفرغ وتقليل التكرار المتتالي
+    const pool = teachers.map(t => ({ ...t, left: t.quota, assignedToday: {} }));
+    const rows = Array.from(document.querySelectorAll('#scheduleBody tr'));
+
+    rows.forEach(row => {
+      const day = row.getAttribute('data-day');
+      const busyThisPeriod = new Set();
+
+      classes.forEach((_, clsIdx) => {
+        const candidates = pool
+          .filter(t => t.left > 0 && t.offDay !== day && !busyThisPeriod.has(t.name))
+          .sort((a, b) => {
+            const aDayCount = a.assignedToday[day] || 0;
+            const bDayCount = b.assignedToday[day] || 0;
+            if (aDayCount !== bDayCount) return aDayCount - bDayCount;
+            return b.left - a.left;
+          });
+
+        if (candidates.length > 0) {
+          const picked = candidates[0];
+          row.querySelector(`.cell-subj[data-cls="${clsIdx}"]`).innerText = picked.subject;
+          row.querySelector(`.cell-teach[data-cls="${clsIdx}"]`).innerText = picked.name;
+          picked.left--;
+          picked.assignedToday[day] = (picked.assignedToday[day] || 0) + 1;
+          busyThisPeriod.add(picked.name);
+        }
+      });
+    });
+
+    const leftover = pool.filter(t => t.left > 0);
+    if (leftover.length > 0) {
+      notes.push(`<div class="audit-fix">• حصص متبقية لم تُوزع بسبب تعارض الوقت أو أيام التفرغ: ${leftover.map(x => `${x.name} (${x.left})`).join('، ')}.</div>`);
     }
 
-    // تصدير إلى Excel (CSV)
-    function exportToExcel() {
-        let csv = [];
-        document.querySelectorAll('#timetable tr').forEach(row => {
-            let rowData = [];
-            row.querySelectorAll('th, td').forEach(cell => rowData.push(`"${cell.innerText.replace(/"/g, '""')}"`));
-            csv.push(rowData.join(','));
-        });
-        const blob = new Blob(['\ufeff' + csv.join('\n')], { type: 'text/csv;charset=utf-8;' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url; a.download = 'جدول_الدروس.csv'; a.click();
-    }
+    const auditSummary = auditCurrentTable(true);
+    document.getElementById('auditReport').innerHTML = `
+      <div class="audit-ok">✅ تم تدقيق البيانات وتوزيع ${teachers.length} مدرس/مدرسة بنجاح!</div>
+      <div style="margin-top:4px; color:#cbd5e1;">${auditSummary}</div>
+      ${notes.join('')}
+    `;
+  }
 
-    // تشغيل مبدئي
-    renderTeachers();
-    buildTable();
+  function auditCurrentTable(silent = false) {
+    let conflictCount = 0;
+    let totalFilled = 0;
+
+    document.querySelectorAll('#scheduleBody tr').forEach(row => {
+      const map = new Map();
+      row.querySelectorAll('.cell-teach').forEach(cell => {
+        const name = cell.innerText.trim();
+        if (!name) return;
+        totalFilled++;
+        if (map.has(name)) {
+          conflictCount++;
+        } else {
+          map.set(name, true);
+        }
+      });
+    });
+
+    const msg = conflictCount === 0
+      ? `🛡️ الفحص النهائي: 0 تعارضات • إجمالي الحصص الموزعة: ${totalFilled}.`
+      : `⚠️ الفحص النهائي: تم رصد ${conflictCount} تعارض (نفس المدرس في أكثر من شعبة بنفس الحصة).`;
+
+    if (!silent) {
+      document.getElementById('auditReport').innerHTML = `<span class="${conflictCount === 0 ? 'audit-ok' : 'audit-err'}">${msg}</span>`;
+    }
+    return msg;
+  }
+
+  function executeExport() {
+    const fmt = document.getElementById('exportFormatSelect').value;
+    if (fmt === 'pdf') window.print();
+    else if (fmt === 'doc') exportDoc();
+    else if (fmt === 'csv') exportCsv();
+    else if (fmt === 'html') exportHtml();
+    else if (fmt === 'json') exportJson();
+  }
+
+  function exportDoc() {
+    const html = `<!DOCTYPE html><html dir="rtl"><head><meta charset="utf-8"><style>
+      table{border-collapse:collapse;width:100%;font-family:Arial;font-size:10px;}
+      th,td{border:1px solid #1e293b;text-align:center;padding:3px;}
+    </style></head><body>${document.getElementById('printArea').innerHTML}</body></html>`;
+    downloadFile('\ufeff' + html, 'جدول_الدروس.doc', 'application/msword');
+  }
+
+  function exportCsv() {
+    const rows = [];
+    document.querySelectorAll('#mainScheduleTable tr').forEach(tr => {
+      const cols = Array.from(tr.querySelectorAll('th, td')).map(c => `"${c.innerText.trim().replace(/"/g, '""')}"`);
+      rows.push(cols.join(','));
+    });
+    downloadFile('\ufeff' + rows.join('\n'), 'جدول_الدروس.csv', 'text/csv;charset=utf-8;');
+  }
+
+  function exportHtml() {
+    const page = `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>جدول الدروس</title><style>
+      body{font-family:sans-serif;padding:16px;background:#0f172a;color:#f8fafc;}
+      table{width:100%;border-collapse:collapse;font-size:12px;}
+      th,td{border:1px solid #475569;padding:5px;text-align:center;}
+      .sheet-banner{background:#eab308;color:#0f172a;padding:8px;font-weight:bold;text-align:center;}
+      .sheet-meta,.sheet-footer{background:#1e293b;padding:6px;text-align:center;}
+    </style></head><body>${document.getElementById('printArea').outerHTML}</body></html>`;
+    downloadFile(page, 'جدول_الدروس.html', 'text/html;charset=utf-8;');
+  }
+
+  function exportJson() {
+    const data = {
+      title: document.getElementById('sheetBanner').innerText,
+      meta: document.getElementById('sheetMeta').innerText,
+      footer: document.getElementById('sheetFooter').innerText,
+      rows: Array.from(document.querySelectorAll('#scheduleBody tr')).map(tr => ({
+        day: tr.getAttribute('data-day'),
+        period: tr.getAttribute('data-period'),
+        cells: Array.from(tr.querySelectorAll('td[contenteditable="true"]')).map(td => td.innerText.trim())
+      }))
+    };
+    downloadFile(JSON.stringify(data, null, 2), 'جدول_الدروس.json', 'application/json');
+  }
+
+  function downloadFile(content, filename, mime) {
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  // تهيئة أولية بجدول فارغ ونظيف
+  applyTemplate();
+  rebuildBlankTable();
 </script>
 </body>
 </html>
