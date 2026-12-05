@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>الجداول المدرسية</title>
+  <title>مصفوفة الجداول المدرسية</title>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
   <style>
     :root {
@@ -142,6 +142,7 @@
       width: 100%;
       overflow-x: auto;
       border-radius: 12px;
+      display: block;
     }
 
     #scheduleSheet {
@@ -149,8 +150,9 @@
       color: var(--t-cell-text);
       border: 1.8px solid var(--t-day-line);
       border-radius: 12px;
-      overflow: hidden;
-      min-width: 920px;
+      overflow: visible;
+      min-width: 960px;
+      display: block;
     }
 
     .sheet-title {
@@ -177,19 +179,20 @@
       width: 100%;
       border-collapse: collapse;
       table-layout: fixed;
-      font-size: 0.7rem;
+      font-size: 0.72rem;
+      display: table;
     }
 
     table.grid-table th,
     table.grid-table td {
       border: 1px solid var(--t-line);
       text-align: center;
-      padding: 3px 2px;
+      padding: 4px 2px;
       word-break: break-word;
-      line-height: 1.25;
+      line-height: 1.3;
+      min-height: 22px;
     }
 
-    /* تدرج أنيق بين الحصص وبين الأيام بدون مبالغة */
     table.grid-table tr[data-period="1"] td,
     table.grid-table tr[data-period="1"] th {
       border-top: 1.8px solid var(--t-day-line);
@@ -212,7 +215,7 @@
       background: var(--t-header) !important;
       color: var(--t-header-text) !important;
       font-weight: 800;
-      width: 28px;
+      width: 30px;
       writing-mode: vertical-rl;
       transform: rotate(180deg);
     }
@@ -220,7 +223,7 @@
     .col-period {
       background: rgba(148, 163, 184, 0.14);
       font-weight: 800;
-      width: 24px;
+      width: 26px;
     }
 
     td[contenteditable="true"]:focus {
@@ -255,35 +258,13 @@
     .theme-bronze-classic { --t-banner: #d97706; --t-banner-text: #fffbeb; --t-header: #292524; --t-header-text: #fde68a; --t-cell-bg: #141210; --t-cell-text: #e7e5e4; --t-line: #0c0a09; --t-day-line: #060504; }
     .theme-cobalt-deep { --t-banner: #3b82f6; --t-banner-text: #ffffff; --t-header: #172554; --t-header-text: #dbeafe; --t-cell-bg: #0b1120; --t-cell-text: #dbeafe; --t-line: #060a14; --t-day-line: #03050b; }
     .theme-mint-dark { --t-banner: #34d399; --t-banner-text: #064e3b; --t-header: #111827; --t-header-text: #a7f3d0; --t-cell-bg: #090d16; --t-cell-text: #d1fae5; --t-line: #04070d; --t-day-line: #020307; }
-
-    /* 17. الجدول الرسمي */
-    .theme-official-classic {
-      --t-banner: #1e3a5f;
-      --t-banner-text: #ffffff;
-      --t-header: #2b4c7e;
-      --t-header-text: #ffffff;
-      --t-cell-bg: #111927;
-      --t-cell-text: #f1f5f9;
-      --t-line: #070b12;
-      --t-day-line: #030508;
-    }
+    .theme-official-classic { --t-banner: #1e3a5f; --t-banner-text: #ffffff; --t-header: #2b4c7e; --t-header-text: #ffffff; --t-cell-bg: #111927; --t-cell-text: #f1f5f9; --t-line: #070b12; --t-day-line: #030508; }
 
     @media print {
-      @page {
-        size: A4 landscape;
-        margin: 4mm;
-      }
-      body {
-        background: #fff !important;
-        padding: 0 !important;
-        margin: 0 !important;
-      }
+      @page { size: A4 landscape; margin: 4mm; }
+      body { background: #fff !important; padding: 0 !important; margin: 0 !important; }
       .card:not(.table-card) { display: none !important; }
-      .table-card {
-        border: none !important;
-        padding: 0 !important;
-        background: transparent !important;
-      }
+      .table-card { border: none !important; padding: 0 !important; background: transparent !important; }
       .table-wrap { overflow: visible !important; }
       #scheduleSheet {
         min-width: 0 !important;
@@ -298,10 +279,7 @@
       .sheet-title { font-size: 0.9rem !important; padding: 4px 6px !important; }
       .sheet-sub { font-size: 0.72rem !important; padding: 3px 6px !important; }
       .sheet-foot { font-size: 0.7rem !important; padding: 4px 6px !important; }
-      table.grid-table {
-        font-size: 0.48rem !important;
-        width: 100% !important;
-      }
+      table.grid-table { font-size: 0.48rem !important; width: 100% !important; }
       table.grid-table th,
       table.grid-table td {
         border: 0.8px solid #000 !important;
@@ -323,7 +301,6 @@
 <body>
 <div class="page">
 
-  <!-- 1. اختيار شكل الجدول فقط -->
   <section class="card">
     <h2 class="card-title">🎨 شكل الجدول والألوان (17 شكل)</h2>
     <div class="field">
@@ -350,7 +327,6 @@
     </div>
   </section>
 
-  <!-- 2. الذكاء الاصطناعي وترتيباته -->
   <section class="card">
     <h2 class="card-title">🧠 الذكاء الاصطناعي والترتيب والتدقيق</h2>
     <div class="grid-3">
@@ -401,7 +377,6 @@
     </div>
   </section>
 
-  <!-- 3. صيغ تصدير الملف -->
   <section class="card">
     <h2 class="card-title">📤 صيغ تصدير الملف</h2>
     <div class="grid-2">
@@ -421,7 +396,6 @@
     </div>
   </section>
 
-  <!-- 4. الجدول الكامل -->
   <section class="card table-card">
     <h2 class="card-title">📋 الجدول الكامل</h2>
     <div class="table-wrap">
@@ -467,40 +441,44 @@
   }
 
   function renderEmptyGrid() {
-    const classes = getClasses();
-    const periods = getPeriods();
+    try {
+      const classes = getClasses();
+      const periods = getPeriods();
 
-    document.getElementById('outTitle').innerText =
-      document.getElementById('schoolInput').value.trim() || "جدول الدروس اليومية";
-    document.getElementById('outSub').innerText =
-      `${classes.length} شعبة • ${periods} حصص يومياً`;
-    document.getElementById('outFooter').innerText =
-      document.getElementById('footerInput').value.trim();
+      document.getElementById('outTitle').innerText =
+        document.getElementById('schoolInput').value.trim() || "جدول الدروس اليومية";
+      document.getElementById('outSub').innerText =
+        `${classes.length} شعبة • ${periods} حصص يومياً`;
+      document.getElementById('outFooter').innerText =
+        document.getElementById('footerInput').value.trim();
 
-    let head = `<tr><th rowspan="2" class="sec-end">اليوم</th><th rowspan="2" class="sec-end">الحصة</th>`;
-    classes.forEach(c => { head += `<th colspan="2" class="sec-end">${esc(c)}</th>`; });
-    head += `</tr><tr>`;
-    classes.forEach(() => { head += `<th>المادة</th><th class="sec-end">المدرس</th>`; });
-    head += `</tr>`;
-    document.getElementById('outHead').innerHTML = head;
+      let head = `<tr><th rowspan="2" class="sec-end">اليوم</th><th rowspan="2" class="sec-end">الحصة</th>`;
+      classes.forEach(c => { head += `<th colspan="2" class="sec-end">${esc(c)}</th>`; });
+      head += `</tr><tr>`;
+      classes.forEach(() => { head += `<th>المادة</th><th class="sec-end">المدرس</th>`; });
+      head += `</tr>`;
+      document.getElementById('outHead').innerHTML = head;
 
-    let body = '';
-    DAYS.forEach(day => {
-      for (let p = 1; p <= periods; p++) {
-        const endClass = (p === periods) ? ' class="day-end"' : '';
-        body += `<tr data-day="${day}" data-period="${p}"${endClass}>`;
-        if (p === 1) {
-          body += `<td class="col-day sec-end" rowspan="${periods}">${day}</td>`;
+      let body = '';
+      DAYS.forEach(day => {
+        for (let p = 1; p <= periods; p++) {
+          const endClass = (p === periods) ? ' class="day-end"' : '';
+          body += `<tr data-day="${day}" data-period="${p}"${endClass}>`;
+          if (p === 1) {
+            body += `<td class="col-day sec-end" rowspan="${periods}">${day}</td>`;
+          }
+          body += `<td class="col-period sec-end">${p}</td>`;
+          classes.forEach((_, idx) => {
+            body += `<td contenteditable="true" class="c-subj" data-c="${idx}"></td>`;
+            body += `<td contenteditable="true" class="c-teach sec-end" data-c="${idx}"></td>`;
+          });
+          body += `</tr>`;
         }
-        body += `<td class="col-period sec-end">${p}</td>`;
-        classes.forEach((_, idx) => {
-          body += `<td contenteditable="true" class="c-subj" data-c="${idx}"></td>`;
-          body += `<td contenteditable="true" class="c-teach sec-end" data-c="${idx}"></td>`;
-        });
-        body += `</tr>`;
-      }
-    });
-    document.getElementById('outBody').innerHTML = body;
+      });
+      document.getElementById('outBody').innerHTML = body;
+    } catch (e) {
+      console.error(e);
+    }
   }
 
   function buildCleanBlank() {
@@ -547,4 +525,12 @@
 
     if (!teachers.length) {
       document.getElementById('auditBox').innerHTML =
-        `<span class="warn">تنبيه:</span> لم أجد أسماء مدرسين في النص. اكتب كل مدرس في سطر مثل: <b>حيدر رياض
+        `<span class="warn">تنبيه:</span> لم أجد أسماء مدرسين في النص. اكتب كل مدرس في سطر مثل: <b>حيدر رياضيات 50 حصة</b>`;
+      return;
+    }
+
+    const classes = getClasses();
+    const pool = teachers.map((t, idx) => ({
+      ...t,
+      id: idx,
+      rem: t.quota,
