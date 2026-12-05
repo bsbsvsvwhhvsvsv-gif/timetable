@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>مصفوفة الجداول المدرسية</title>
+  <title>مدرسة العروة الوثقى</title>
   <style>
     :root {
       --bg-app: #090d16;
@@ -20,7 +20,7 @@
       --t-header: #172554;
       --t-header-text: #f8fafc;
       --t-cell-bg: #0f172a;
-      --t-cell-text: #e2e8f0;
+      --t-cell-text: #f8fafc;
       --t-line: #ffffff;
       --t-day-line: #ffffff;
       --t-outer-line: #ffffff;
@@ -201,6 +201,12 @@
       height: 22px;
     }
 
+    table.grid-table td.c-subj,
+    table.grid-table td.c-teach {
+      color: var(--t-cell-text);
+      font-weight: 800;
+    }
+
     table.grid-table tr[data-period="1"] td,
     table.grid-table tr[data-period="1"] th {
       border-top: 2px solid var(--t-day-line);
@@ -250,18 +256,18 @@
     }
 
     /* الأشكال والألوان: فواصل بيضاء للجداول الملوّنة */
-    .theme-royal-gold { --t-banner: #eab308; --t-banner-text: #090d16; --t-header: #172554; --t-header-text: #f8fafc; --t-cell-bg: #0f172a; --t-cell-text: #e2e8f0; --t-line: #ffffff; --t-day-line: #ffffff; --t-outer-line: #ffffff; }
-    .theme-emerald-night { --t-banner: #10b981; --t-banner-text: #052e16; --t-header: #064e3b; --t-header-text: #ecfdf5; --t-cell-bg: #0b1917; --t-cell-text: #d1fae5; --t-line: #ffffff; --t-day-line: #ffffff; --t-outer-line: #ffffff; }
-    .theme-crimson-exec { --t-banner: #f43f5e; --t-banner-text: #ffffff; --t-header: #4c0519; --t-header-text: #ffe4e6; --t-cell-bg: #170b10; --t-cell-text: #ffe4e6; --t-line: #ffffff; --t-day-line: #ffffff; --t-outer-line: #ffffff; }
-    .theme-indigo-pro { --t-banner: #6366f1; --t-banner-text: #ffffff; --t-header: #1e1b4b; --t-header-text: #e0e7ff; --t-cell-bg: #0e1024; --t-cell-text: #e0e7ff; --t-line: #ffffff; --t-day-line: #ffffff; --t-outer-line: #ffffff; }
-    .theme-amber-sand { --t-banner: #f59e0b; --t-banner-text: #1c1917; --t-header: #451a03; --t-header-text: #fef3c7; --t-cell-bg: #17120c; --t-cell-text: #fde68a; --t-line: #ffffff; --t-day-line: #ffffff; --t-outer-line: #ffffff; }
-    .theme-cyan-tech { --t-banner: #06b6d4; --t-banner-text: #083344; --t-header: #164e63; --t-header-text: #cffafe; --t-cell-bg: #091820; --t-cell-text: #cffafe; --t-line: #ffffff; --t-day-line: #ffffff; --t-outer-line: #ffffff; }
-    .theme-violet-luxury { --t-banner: #a855f7; --t-banner-text: #ffffff; --t-header: #3b0764; --t-header-text: #f3e8ff; --t-cell-bg: #130b1d; --t-cell-text: #f3e8ff; --t-line: #ffffff; --t-day-line: #ffffff; --t-outer-line: #ffffff; }
-    .theme-teal-modern { --t-banner: #14b8a6; --t-banner-text: #042f2e; --t-header: #134e4a; --t-header-text: #ccfbf1; --t-cell-bg: #091918; --t-cell-text: #ccfbf1; --t-line: #ffffff; --t-day-line: #ffffff; --t-outer-line: #ffffff; }
-    .theme-slate-steel { --t-banner: #94a3b8; --t-banner-text: #0f172a; --t-header: #1e293b; --t-header-text: #f1f5f9; --t-cell-bg: #0f172a; --t-cell-text: #cbd5e1; --t-line: #ffffff; --t-day-line: #ffffff; --t-outer-line: #ffffff; }
-    .theme-lime-fresh { --t-banner: #84cc16; --t-banner-text: #1a2e05; --t-header: #365314; --t-header-text: #ecfccb; --t-cell-bg: #101809; --t-cell-text: #ecfccb; --t-line: #ffffff; --t-day-line: #ffffff; --t-outer-line: #ffffff; }
-    .theme-orange-sunset { --t-banner: #fb923c; --t-banner-text: #1c1917; --t-header: #431407; --t-header-text: #ffedd5; --t-cell-bg: #180e09; --t-cell-text: #fed7aa; --t-line: #ffffff; --t-day-line: #ffffff; --t-outer-line: #ffffff; }
-    .theme-sky-ocean { --t-banner: #38bdf8; --t-banner-text: #082f49; --t-header: #0c4a6e; --t-header-text: #e0f2fe; --t-cell-bg: #091722; --t-cell-text: #e0f2fe; --t-line: #ffffff; --t-day-line: #ffffff; --t-outer-line: #ffffff; }
+    .theme-royal-gold { --t-banner: #eab308; --t-banner-text: #090d16; --t-header: #172554; --t-header-text: #f8fafc; --t-cell-bg: #0f172a; --t-cell-text: #ffffff; --t-line: #ffffff; --t-day-line: #ffffff; --t-outer-line: #ffffff; }
+    .theme-emerald-night { --t-banner: #10b981; --t-banner-text: #052e16; --t-header: #064e3b; --t-header-text: #ecfdf5; --t-cell-bg: #0b1917; --t-cell-text: #ffffff; --t-line: #ffffff; --t-day-line: #ffffff; --t-outer-line: #ffffff; }
+    .theme-crimson-exec { --t-banner: #f43f5e; --t-banner-text: #ffffff; --t-header: #4c0519; --t-header-text: #ffe4e6; --t-cell-bg: #170b10; --t-cell-text: #ffffff; --t-line: #ffffff; --t-day-line: #ffffff; --t-outer-line: #ffffff; }
+    .theme-indigo-pro { --t-banner: #6366f1; --t-banner-text: #ffffff; --t-header: #1e1b4b; --t-header-text: #e0e7ff; --t-cell-bg: #0e1024; --t-cell-text: #ffffff; --t-line: #ffffff; --t-day-line: #ffffff; --t-outer-line: #ffffff; }
+    .theme-amber-sand { --t-banner: #f59e0b; --t-banner-text: #1c1917; --t-header: #451a03; --t-header-text: #fef3c7; --t-cell-bg: #17120c; --t-cell-text: #fffbeb; --t-line: #ffffff; --t-day-line: #ffffff; --t-outer-line: #ffffff; }
+    .theme-cyan-tech { --t-banner: #06b6d4; --t-banner-text: #083344; --t-header: #164e63; --t-header-text: #cffafe; --t-cell-bg: #091820; --t-cell-text: #ffffff; --t-line: #ffffff; --t-day-line: #ffffff; --t-outer-line: #ffffff; }
+    .theme-violet-luxury { --t-banner: #a855f7; --t-banner-text: #ffffff; --t-header: #3b0764; --t-header-text: #f3e8ff; --t-cell-bg: #130b1d; --t-cell-text: #ffffff; --t-line: #ffffff; --t-day-line: #ffffff; --t-outer-line: #ffffff; }
+    .theme-teal-modern { --t-banner: #14b8a6; --t-banner-text: #042f2e; --t-header: #134e4a; --t-header-text: #ccfbf1; --t-cell-bg: #091918; --t-cell-text: #ffffff; --t-line: #ffffff; --t-day-line: #ffffff; --t-outer-line: #ffffff; }
+    .theme-slate-steel { --t-banner: #94a3b8; --t-banner-text: #0f172a; --t-header: #1e293b; --t-header-text: #f1f5f9; --t-cell-bg: #0f172a; --t-cell-text: #ffffff; --t-line: #ffffff; --t-day-line: #ffffff; --t-outer-line: #ffffff; }
+    .theme-lime-fresh { --t-banner: #84cc16; --t-banner-text: #1a2e05; --t-header: #365314; --t-header-text: #ecfccb; --t-cell-bg: #101809; --t-cell-text: #ffffff; --t-line: #ffffff; --t-day-line: #ffffff; --t-outer-line: #ffffff; }
+    .theme-orange-sunset { --t-banner: #fb923c; --t-banner-text: #1c1917; --t-header: #431407; --t-header-text: #ffedd5; --t-cell-bg: #180e09; --t-cell-text: #ffffff; --t-line: #ffffff; --t-day-line: #ffffff; --t-outer-line: #ffffff; }
+    .theme-sky-ocean { --t-banner: #38bdf8; --t-banner-text: #082f49; --t-header: #0c4a6e; --t-header-text: #e0f2fe; --t-cell-bg: #091722; --t-cell-text: #ffffff; --t-line: #ffffff; --t-day-line: #ffffff; --t-outer-line: #ffffff; }
 
     /* الجدول الزهري الوردي بفواصل بيضاء نقية */
     .theme-rose-velvet {
@@ -270,7 +276,7 @@
       --t-header: #9d174d;
       --t-header-text: #ffffff;
       --t-cell-bg: #fbcfe8;
-      --t-cell-text: #2e0619;
+      --t-cell-text: #1a030f;
       --t-line: #ffffff;
       --t-day-line: #ffffff;
       --t-outer-line: #ffffff;
@@ -281,12 +287,12 @@
     }
     .theme-rose-velvet .col-period {
       background: #f9a8d4;
-      color: #2e0619;
+      color: #1a030f;
     }
 
-    .theme-bronze-classic { --t-banner: #d97706; --t-banner-text: #fffbeb; --t-header: #292524; --t-header-text: #fde68a; --t-cell-bg: #141210; --t-cell-text: #e7e5e4; --t-line: #ffffff; --t-day-line: #ffffff; --t-outer-line: #ffffff; }
-    .theme-cobalt-deep { --t-banner: #3b82f6; --t-banner-text: #ffffff; --t-header: #172554; --t-header-text: #dbeafe; --t-cell-bg: #0b1120; --t-cell-text: #dbeafe; --t-line: #ffffff; --t-day-line: #ffffff; --t-outer-line: #ffffff; }
-    .theme-mint-dark { --t-banner: #34d399; --t-banner-text: #064e3b; --t-header: #111827; --t-header-text: #a7f3d0; --t-cell-bg: #090d16; --t-cell-text: #d1fae5; --t-line: #ffffff; --t-day-line: #ffffff; --t-outer-line: #ffffff; }
+    .theme-bronze-classic { --t-banner: #d97706; --t-banner-text: #fffbeb; --t-header: #292524; --t-header-text: #fde68a; --t-cell-bg: #141210; --t-cell-text: #ffffff; --t-line: #ffffff; --t-day-line: #ffffff; --t-outer-line: #ffffff; }
+    .theme-cobalt-deep { --t-banner: #3b82f6; --t-banner-text: #ffffff; --t-header: #172554; --t-header-text: #dbeafe; --t-cell-bg: #0b1120; --t-cell-text: #ffffff; --t-line: #ffffff; --t-day-line: #ffffff; --t-outer-line: #ffffff; }
+    .theme-mint-dark { --t-banner: #34d399; --t-banner-text: #064e3b; --t-header: #111827; --t-header-text: #a7f3d0; --t-cell-bg: #090d16; --t-cell-text: #ffffff; --t-line: #ffffff; --t-day-line: #ffffff; --t-outer-line: #ffffff; }
 
     /* رسمي أبيض بالكامل: فواصل سوداء واضحة بين الأيام والصفوف */
     .theme-official-white {
@@ -1022,7 +1028,6 @@
         }
       };
 
-      // العنوان والوصف الفرعي
       drawBox(pad, y, innerW, titleH, bannerBg, bannerColor, titleText, 'bold 20px Tahoma, Arial, sans-serif');
       y += titleH;
       drawBox(pad, y, innerW, subH, headerBg, headerColor, subText, 'bold 14px Tahoma, Arial, sans-serif');
@@ -1030,7 +1035,6 @@
 
       const tableTop = y;
       const colX = (colIdx) => {
-        // RTL: عمود 0 هو اليوم أقصى اليمين، عمود 1 هو الحصة، ثم الشعب من اليمين لليسار
         const rightEdge = pad + innerW;
         if (colIdx === 0) return rightEdge - dayColW;
         if (colIdx === 1) return rightEdge - dayColW - periodColW;
@@ -1039,11 +1043,9 @@
       };
       const colW = (colIdx) => (colIdx === 0 ? dayColW : (colIdx === 1 ? periodColW : subColW));
 
-      // رأس الجدول: اليوم والحصة
       drawBox(colX(0), y, dayColW, h1H + h2H, headerBg, headerColor, 'اليوم', 'bold 13px Tahoma, Arial, sans-serif');
       drawBox(colX(1), y, periodColW, h1H + h2H, headerBg, headerColor, 'الحصة', 'bold 13px Tahoma, Arial, sans-serif');
 
-      // أسماء الشعب + المادة/المدرس
       classes.forEach((clsName, idx) => {
         const cLeft = 2 + idx * 2;
         const xSpan = colX(cLeft + 1);
@@ -1070,8 +1072,8 @@
             const cLeft = 2 + idx * 2;
             const sVal = domRow ? (domRow.querySelector(`.c-subj[data-c="${idx}"]`)?.textContent || "") : "";
             const tVal = domRow ? (domRow.querySelector(`.c-teach[data-c="${idx}"]`)?.textContent || "") : "";
-            drawBox(colX(cLeft), y, subColW, rowH, cellBg, cellColor, sVal, '11px Tahoma, Arial, sans-serif');
-            drawBox(colX(cLeft + 1), y, subColW, rowH, cellBg, cellColor, tVal, '11px Tahoma, Arial, sans-serif');
+            drawBox(colX(cLeft), y, subColW, rowH, cellBg, cellColor, sVal, 'bold 11px Tahoma, Arial, sans-serif');
+            drawBox(colX(cLeft + 1), y, subColW, rowH, cellBg, cellColor, tVal, 'bold 11px Tahoma, Arial, sans-serif');
           }
           y += rowH;
         }
@@ -1082,26 +1084,23 @@
         y += footH;
       }
 
-      // خطوط الشبكة والفواصل
+      // خطوط الشبكة والفواصل كاملة بين كل الصفوف والأعمدة
       ctx.strokeStyle = lineColor;
       ctx.lineWidth = 1;
 
-      // خطوط أفقية داخلية
-      for (let r = 1; r < totalRows; r++) {
+      for (let r = 0; r <= totalRows; r++) {
         const yy = tableTop + h1H + h2H + r * rowH;
         ctx.beginPath();
-        ctx.moveTo(colX(1), yy);
+        ctx.moveTo(pad + innerW - dayColW, yy);
         ctx.lineTo(pad, yy);
         ctx.stroke();
       }
 
-      // خط بين ح1 وح2
       ctx.beginPath();
-      ctx.moveTo(colX(2), tableTop + h1H);
+      ctx.moveTo(pad + innerW - dayColW - periodColW, tableTop + h1H);
       ctx.lineTo(pad, tableTop + h1H);
       ctx.stroke();
 
-      // خطوط عامودية
       for (let c = 0; c <= totalCols; c++) {
         const xx = (c === totalCols) ? pad : (colX(c) + colW(c));
         ctx.beginPath();
