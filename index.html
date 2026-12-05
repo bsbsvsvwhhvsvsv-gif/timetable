@@ -22,7 +22,7 @@
       --t-header-text: #f8fafc;
       --t-cell-bg: #0f172a;
       --t-cell-text: #e2e8f0;
-      --t-grid: #334155;
+      --t-grid: #020617;
     }
 
     * { box-sizing: border-box; font-family: 'Cairo', sans-serif; }
@@ -146,7 +146,7 @@
     #scheduleSheet {
       background: var(--t-cell-bg);
       color: var(--t-cell-text);
-      border: 2px solid var(--t-grid);
+      border: 2.5px solid var(--t-grid);
       border-radius: 12px;
       overflow: hidden;
       min-width: 920px;
@@ -159,7 +159,7 @@
       font-weight: 800;
       font-size: 1.15rem;
       padding: 8px 12px;
-      border-bottom: 2px solid var(--t-grid);
+      border-bottom: 2.5px solid var(--t-grid);
     }
 
     .sheet-sub {
@@ -169,7 +169,7 @@
       font-weight: 700;
       font-size: 0.9rem;
       padding: 5px 10px;
-      border-bottom: 1px solid var(--t-grid);
+      border-bottom: 2px solid var(--t-grid);
     }
 
     table.grid-table {
@@ -177,15 +177,25 @@
       border-collapse: collapse;
       table-layout: fixed;
       font-size: 0.7rem;
+      border: 2px solid var(--t-grid);
     }
 
     table.grid-table th,
     table.grid-table td {
-      border: 1px solid var(--t-grid);
+      border: 1.3px solid var(--t-grid);
       text-align: center;
       padding: 3px 2px;
       word-break: break-word;
       line-height: 1.25;
+    }
+
+    /* خطوط فاصلة غامقة بين الأيام وبداية كل يوم */
+    table.grid-table tr[data-period="1"] td,
+    table.grid-table tr[data-period="1"] th {
+      border-top: 2.5px solid #000000 !important;
+    }
+    table.grid-table tr.day-end td {
+      border-bottom: 2.5px solid #000000 !important;
     }
 
     table.grid-table thead th {
@@ -217,7 +227,7 @@
     .sheet-foot {
       background: var(--t-header);
       color: var(--t-header-text);
-      border-top: 2px solid var(--t-grid);
+      border-top: 2.5px solid var(--t-grid);
       padding: 7px 12px;
       font-size: 0.85rem;
       font-weight: 700;
@@ -225,22 +235,22 @@
     }
 
     /* 16 شكل ولون للجدول */
-    .theme-royal-gold { --t-banner: #eab308; --t-banner-text: #090d16; --t-header: #172554; --t-header-text: #f8fafc; --t-cell-bg: #0f172a; --t-cell-text: #e2e8f0; --t-grid: #334155; }
-    .theme-emerald-night { --t-banner: #10b981; --t-banner-text: #052e16; --t-header: #064e3b; --t-header-text: #ecfdf5; --t-cell-bg: #0b1917; --t-cell-text: #d1fae5; --t-grid: #1f4d43; }
-    .theme-crimson-exec { --t-banner: #f43f5e; --t-banner-text: #ffffff; --t-header: #4c0519; --t-header-text: #ffe4e6; --t-cell-bg: #170b10; --t-cell-text: #ffe4e6; --t-grid: #5c1b2c; }
-    .theme-indigo-pro { --t-banner: #6366f1; --t-banner-text: #ffffff; --t-header: #1e1b4b; --t-header-text: #e0e7ff; --t-cell-bg: #0e1024; --t-cell-text: #e0e7ff; --t-grid: #312e81; }
-    .theme-amber-sand { --t-banner: #f59e0b; --t-banner-text: #1c1917; --t-header: #451a03; --t-header-text: #fef3c7; --t-cell-bg: #17120c; --t-cell-text: #fde68a; --t-grid: #5c3a16; }
-    .theme-cyan-tech { --t-banner: #06b6d4; --t-banner-text: #083344; --t-header: #164e63; --t-header-text: #cffafe; --t-cell-bg: #091820; --t-cell-text: #cffafe; --t-grid: #1e495c; }
-    .theme-violet-luxury { --t-banner: #a855f7; --t-banner-text: #ffffff; --t-header: #3b0764; --t-header-text: #f3e8ff; --t-cell-bg: #130b1d; --t-cell-text: #f3e8ff; --t-grid: #581c87; }
-    .theme-teal-modern { --t-banner: #14b8a6; --t-banner-text: #042f2e; --t-header: #134e4a; --t-header-text: #ccfbf1; --t-cell-bg: #091918; --t-cell-text: #ccfbf1; --t-grid: #1f5450; }
-    .theme-slate-steel { --t-banner: #94a3b8; --t-banner-text: #0f172a; --t-header: #1e293b; --t-header-text: #f1f5f9; --t-cell-bg: #0f172a; --t-cell-text: #cbd5e1; --t-grid: #475569; }
-    .theme-lime-fresh { --t-banner: #84cc16; --t-banner-text: #1a2e05; --t-header: #365314; --t-header-text: #ecfccb; --t-cell-bg: #101809; --t-cell-text: #ecfccb; --t-grid: #3f6212; }
-    .theme-orange-sunset { --t-banner: #fb923c; --t-banner-text: #1c1917; --t-header: #431407; --t-header-text: #ffedd5; --t-cell-bg: #180e09; --t-cell-text: #fed7aa; --t-grid: #6b2710; }
-    .theme-sky-ocean { --t-banner: #38bdf8; --t-banner-text: #082f49; --t-header: #0c4a6e; --t-header-text: #e0f2fe; --t-cell-bg: #091722; --t-cell-text: #e0f2fe; --t-grid: #1b4b6b; }
-    .theme-rose-velvet { --t-banner: #ec4899; --t-banner-text: #ffffff; --t-header: #500724; --t-header-text: #fce7f3; --t-cell-bg: #180a12; --t-cell-text: #fbcfe8; --t-grid: #6b1639; }
-    .theme-bronze-classic { --t-banner: #d97706; --t-banner-text: #fffbeb; --t-header: #292524; --t-header-text: #fde68a; --t-cell-bg: #141210; --t-cell-text: #e7e5e4; --t-grid: #57534e; }
-    .theme-cobalt-deep { --t-banner: #3b82f6; --t-banner-text: #ffffff; --t-header: #172554; --t-header-text: #dbeafe; --t-cell-bg: #0b1120; --t-cell-text: #dbeafe; --t-grid: #1e3a8a; }
-    .theme-mint-dark { --t-banner: #34d399; --t-banner-text: #064e3b; --t-header: #111827; --t-header-text: #a7f3d0; --t-cell-bg: #090d16; --t-cell-text: #d1fae5; --t-grid: #1f2937; }
+    .theme-royal-gold { --t-banner: #eab308; --t-banner-text: #090d16; --t-header: #172554; --t-header-text: #f8fafc; --t-cell-bg: #0f172a; --t-cell-text: #e2e8f0; --t-grid: #020617; }
+    .theme-emerald-night { --t-banner: #10b981; --t-banner-text: #052e16; --t-header: #064e3b; --t-header-text: #ecfdf5; --t-cell-bg: #0b1917; --t-cell-text: #d1fae5; --t-grid: #02120f; }
+    .theme-crimson-exec { --t-banner: #f43f5e; --t-banner-text: #ffffff; --t-header: #4c0519; --t-header-text: #ffe4e6; --t-cell-bg: #170b10; --t-cell-text: #ffe4e6; --t-grid: #1c0208; }
+    .theme-indigo-pro { --t-banner: #6366f1; --t-banner-text: #ffffff; --t-header: #1e1b4b; --t-header-text: #e0e7ff; --t-cell-bg: #0e1024; --t-cell-text: #e0e7ff; --t-grid: #050614; }
+    .theme-amber-sand { --t-banner: #f59e0b; --t-banner-text: #1c1917; --t-header: #451a03; --t-header-text: #fef3c7; --t-cell-bg: #17120c; --t-cell-text: #fde68a; --t-grid: #140801; }
+    .theme-cyan-tech { --t-banner: #06b6d4; --t-banner-text: #083344; --t-header: #164e63; --t-header-text: #cffafe; --t-cell-bg: #091820; --t-cell-text: #cffafe; --t-grid: #03131a; }
+    .theme-violet-luxury { --t-banner: #a855f7; --t-banner-text: #ffffff; --t-header: #3b0764; --t-header-text: #f3e8ff; --t-cell-bg: #130b1d; --t-cell-text: #f3e8ff; --t-grid: #140224; }
+    .theme-teal-modern { --t-banner: #14b8a6; --t-banner-text: #042f2e; --t-header: #134e4a; --t-header-text: #ccfbf1; --t-cell-bg: #091918; --t-cell-text: #ccfbf1; --t-grid: #031716; }
+    .theme-slate-steel { --t-banner: #94a3b8; --t-banner-text: #0f172a; --t-header: #1e293b; --t-header-text: #f1f5f9; --t-cell-bg: #0f172a; --t-cell-text: #cbd5e1; --t-grid: #020617; }
+    .theme-lime-fresh { --t-banner: #84cc16; --t-banner-text: #1a2e05; --t-header: #365314; --t-header-text: #ecfccb; --t-cell-bg: #101809; --t-cell-text: #ecfccb; --t-grid: #0e1a03; }
+    .theme-orange-sunset { --t-banner: #fb923c; --t-banner-text: #1c1917; --t-header: #431407; --t-header-text: #ffedd5; --t-cell-bg: #180e09; --t-cell-text: #fed7aa; --t-grid: #170501; }
+    .theme-sky-ocean { --t-banner: #38bdf8; --t-banner-text: #082f49; --t-header: #0c4a6e; --t-header-text: #e0f2fe; --t-cell-bg: #091722; --t-cell-text: #e0f2fe; --t-grid: #031424; }
+    .theme-rose-velvet { --t-banner: #ec4899; --t-banner-text: #ffffff; --t-header: #500724; --t-header-text: #fce7f3; --t-cell-bg: #180a12; --t-cell-text: #fbcfe8; --t-grid: #1c020c; }
+    .theme-bronze-classic { --t-banner: #d97706; --t-banner-text: #fffbeb; --t-header: #292524; --t-header-text: #fde68a; --t-cell-bg: #141210; --t-cell-text: #e7e5e4; --t-grid: #0c0a09; }
+    .theme-cobalt-deep { --t-banner: #3b82f6; --t-banner-text: #ffffff; --t-header: #172554; --t-header-text: #dbeafe; --t-cell-bg: #0b1120; --t-cell-text: #dbeafe; --t-grid: #050c1f; }
+    .theme-mint-dark { --t-banner: #34d399; --t-banner-text: #064e3b; --t-header: #111827; --t-header-text: #a7f3d0; --t-cell-bg: #090d16; --t-cell-text: #d1fae5; --t-grid: #020617; }
 
     @media print {
       @page {
@@ -263,6 +273,7 @@
         min-width: 0 !important;
         width: 100% !important;
         border-radius: 0 !important;
+        border: 2.5px solid #000 !important;
         page-break-inside: avoid;
         break-inside: avoid;
         -webkit-print-color-adjust: exact;
@@ -274,13 +285,20 @@
       table.grid-table {
         font-size: 0.48rem !important;
         width: 100% !important;
+        border: 1.5px solid #000 !important;
       }
       table.grid-table th,
       table.grid-table td {
+        border: 1.1px solid #000 !important;
         padding: 1.5px 1px !important;
         line-height: 1.15 !important;
         -webkit-print-color-adjust: exact;
         print-color-adjust: exact;
+      }
+      table.grid-table tr[data-period="1"] td,
+      table.grid-table tr[data-period="1"] th,
+      table.grid-table tr.day-end td {
+        border-bottom: 2.2px solid #000 !important;
       }
       .col-day { width: 18px !important; font-size: 0.55rem !important; }
       .col-period { width: 15px !important; font-size: 0.55rem !important; }
@@ -453,7 +471,8 @@
     let body = '';
     DAYS.forEach(day => {
       for (let p = 1; p <= periods; p++) {
-        body += `<tr data-day="${day}" data-period="${p}">`;
+        const endClass = (p === periods) ? ' class="day-end"' : '';
+        body += `<tr data-day="${day}" data-period="${p}"${endClass}>`;
         if (p === 1) {
           body += `<td class="col-day" rowspan="${periods}">${day}</td>`;
         }
@@ -505,7 +524,6 @@
     return items;
   }
 
-  // خوارزمية توزيع متوازنة ومتنوعة تمنع التكرار بنفس الشعبة وتمنع تعارض المدرس بنفس الحصة
   function generateAuditedSchedule() {
     renderEmptyGrid();
     const text = document.getElementById('aiDetailsInput').value.trim();
@@ -551,7 +569,6 @@
         });
 
         if (available.length > 0) {
-          // ترتيب ذكي: قلة تكرار المدرس في نفس الشعبة + قلة حصصه اليوم + عدم تكرار المادة في نفس الحصة + تدوير مرن
           available.sort((a, b) => {
             const aCls = a.classLoad[classKey] || 0;
             const bCls = b.classLoad[classKey] || 0;
@@ -607,7 +624,7 @@
     const content = `<!DOCTYPE html><html dir="rtl"><head><meta charset="utf-8"><style>
       @page { size: landscape; margin: 6mm; }
       table{border-collapse:collapse;width:100%;font-family:Arial;font-size:8px;}
-      th,td{border:1px solid #1e293b;text-align:center;padding:2px;}
+      th,td{border:1.5px solid #000;text-align:center;padding:2px;}
     </style></head><body>${document.getElementById('scheduleSheet').innerHTML}</body></html>`;
     triggerDownload('\ufeff' + content, 'الجدول_المدرسي.doc', 'application/msword');
   }
@@ -624,8 +641,8 @@
   function saveHtml() {
     const html = `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>الجدول المدرسي</title><style>
       body{font-family:sans-serif;padding:12px;background:#0f172a;color:#f8fafc;}
-      table{width:100%;border-collapse:collapse;font-size:10px;}
-      th,td{border:1px solid #475569;padding:3px;text-align:center;}
+      table{width:100%;border-collapse:collapse;font-size:10px;border:2px solid #020617;}
+      th,td{border:1.5px solid #020617;padding:3px;text-align:center;}
       .sheet-title{background:#eab308;color:#090d16;padding:6px;font-weight:bold;text-align:center;}
       .sheet-sub,.sheet-foot{background:#172554;padding:5px;text-align:center;}
     </style></head><body>${document.getElementById('scheduleSheet').outerHTML}</body></html>`;
