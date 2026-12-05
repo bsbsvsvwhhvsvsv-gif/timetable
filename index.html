@@ -14,15 +14,16 @@
       --accent-2: #10b981;
       --border: #273549;
 
-      /* ألوان وحدود متوازنة لكل جدول */
+      /* افتراضي: فواصل بيضاء للجداول الملوّنة */
       --t-banner: #eab308;
       --t-banner-text: #090d16;
       --t-header: #172554;
       --t-header-text: #f8fafc;
       --t-cell-bg: #0f172a;
       --t-cell-text: #e2e8f0;
-      --t-line: #050811;
-      --t-day-line: #02040a;
+      --t-line: #ffffff;
+      --t-day-line: #ffffff;
+      --t-outer-line: #ffffff;
     }
 
     * { box-sizing: border-box; font-family: Tahoma, Arial, sans-serif; }
@@ -155,10 +156,11 @@
     #scheduleSheet {
       background: var(--t-cell-bg);
       color: var(--t-cell-text);
-      border: 1.8px solid var(--t-day-line);
+      border: 2px solid var(--t-outer-line);
       border-radius: 12px;
       overflow: hidden;
       min-width: 980px;
+      direction: rtl;
     }
 
     .sheet-title {
@@ -168,7 +170,7 @@
       font-weight: 800;
       font-size: 1.1rem;
       padding: 7px 12px;
-      border-bottom: 1.8px solid var(--t-day-line);
+      border-bottom: 2px solid var(--t-day-line);
     }
 
     .sheet-sub {
@@ -186,6 +188,7 @@
       border-collapse: collapse;
       table-layout: fixed;
       font-size: 0.7rem;
+      direction: rtl;
     }
 
     table.grid-table th,
@@ -200,14 +203,14 @@
 
     table.grid-table tr[data-period="1"] td,
     table.grid-table tr[data-period="1"] th {
-      border-top: 1.8px solid var(--t-day-line);
+      border-top: 2px solid var(--t-day-line);
     }
     table.grid-table tr.day-end td {
-      border-bottom: 1.8px solid var(--t-day-line);
+      border-bottom: 2px solid var(--t-day-line);
     }
     table.grid-table th.sec-end,
     table.grid-table td.sec-end {
-      border-left: 1.5px solid var(--t-day-line);
+      border-left: 1.6px solid var(--t-day-line);
     }
 
     table.grid-table thead th {
@@ -226,7 +229,7 @@
     }
 
     .col-period {
-      background: rgba(148, 163, 184, 0.14);
+      background: rgba(148, 163, 184, 0.16);
       font-weight: 800;
       width: 24px;
     }
@@ -239,26 +242,26 @@
     .sheet-foot {
       background: var(--t-header);
       color: var(--t-header-text);
-      border-top: 1.8px solid var(--t-day-line);
+      border-top: 2px solid var(--t-day-line);
       padding: 6px 12px;
       font-size: 0.82rem;
       font-weight: 700;
       text-align: center;
     }
 
-    /* الأشكال والألوان */
-    .theme-royal-gold { --t-banner: #eab308; --t-banner-text: #090d16; --t-header: #172554; --t-header-text: #f8fafc; --t-cell-bg: #0f172a; --t-cell-text: #e2e8f0; --t-line: #050811; --t-day-line: #02040a; }
-    .theme-emerald-night { --t-banner: #10b981; --t-banner-text: #052e16; --t-header: #064e3b; --t-header-text: #ecfdf5; --t-cell-bg: #0b1917; --t-cell-text: #d1fae5; --t-line: #040d0b; --t-day-line: #020806; }
-    .theme-crimson-exec { --t-banner: #f43f5e; --t-banner-text: #ffffff; --t-header: #4c0519; --t-header-text: #ffe4e6; --t-cell-bg: #170b10; --t-cell-text: #ffe4e6; --t-line: #120408; --t-day-line: #0a0204; }
-    .theme-indigo-pro { --t-banner: #6366f1; --t-banner-text: #ffffff; --t-header: #1e1b4b; --t-header-text: #e0e7ff; --t-cell-bg: #0e1024; --t-cell-text: #e0e7ff; --t-line: #070817; --t-day-line: #04050e; }
-    .theme-amber-sand { --t-banner: #f59e0b; --t-banner-text: #1c1917; --t-header: #451a03; --t-header-text: #fef3c7; --t-cell-bg: #17120c; --t-cell-text: #fde68a; --t-line: #110803; --t-day-line: #0a0401; }
-    .theme-cyan-tech { --t-banner: #06b6d4; --t-banner-text: #083344; --t-header: #164e63; --t-header-text: #cffafe; --t-cell-bg: #091820; --t-cell-text: #cffafe; --t-line: #041016; --t-day-line: #02090d; }
-    .theme-violet-luxury { --t-banner: #a855f7; --t-banner-text: #ffffff; --t-header: #3b0764; --t-header-text: #f3e8ff; --t-cell-bg: #130b1d; --t-cell-text: #f3e8ff; --t-line: #0e0418; --t-day-line: #07020d; }
-    .theme-teal-modern { --t-banner: #14b8a6; --t-banner-text: #042f2e; --t-header: #134e4a; --t-header-text: #ccfbf1; --t-cell-bg: #091918; --t-cell-text: #ccfbf1; --t-line: #041211; --t-day-line: #020a09; }
-    .theme-slate-steel { --t-banner: #94a3b8; --t-banner-text: #0f172a; --t-header: #1e293b; --t-header-text: #f1f5f9; --t-cell-bg: #0f172a; --t-cell-text: #cbd5e1; --t-line: #050811; --t-day-line: #02040a; }
-    .theme-lime-fresh { --t-banner: #84cc16; --t-banner-text: #1a2e05; --t-header: #365314; --t-header-text: #ecfccb; --t-cell-bg: #101809; --t-cell-text: #ecfccb; --t-line: #0b1205; --t-day-line: #060a02; }
-    .theme-orange-sunset { --t-banner: #fb923c; --t-banner-text: #1c1917; --t-header: #431407; --t-header-text: #ffedd5; --t-cell-bg: #180e09; --t-cell-text: #fed7aa; --t-line: #120703; --t-day-line: #0a0301; }
-    .theme-sky-ocean { --t-banner: #38bdf8; --t-banner-text: #082f49; --t-header: #0c4a6e; --t-header-text: #e0f2fe; --t-cell-bg: #091722; --t-cell-text: #e0f2fe; --t-line: #041018; --t-day-line: #02090e; }
+    /* الأشكال والألوان: فواصل بيضاء للجداول الملوّنة */
+    .theme-royal-gold { --t-banner: #eab308; --t-banner-text: #090d16; --t-header: #172554; --t-header-text: #f8fafc; --t-cell-bg: #0f172a; --t-cell-text: #e2e8f0; --t-line: #ffffff; --t-day-line: #ffffff; --t-outer-line: #ffffff; }
+    .theme-emerald-night { --t-banner: #10b981; --t-banner-text: #052e16; --t-header: #064e3b; --t-header-text: #ecfdf5; --t-cell-bg: #0b1917; --t-cell-text: #d1fae5; --t-line: #ffffff; --t-day-line: #ffffff; --t-outer-line: #ffffff; }
+    .theme-crimson-exec { --t-banner: #f43f5e; --t-banner-text: #ffffff; --t-header: #4c0519; --t-header-text: #ffe4e6; --t-cell-bg: #170b10; --t-cell-text: #ffe4e6; --t-line: #ffffff; --t-day-line: #ffffff; --t-outer-line: #ffffff; }
+    .theme-indigo-pro { --t-banner: #6366f1; --t-banner-text: #ffffff; --t-header: #1e1b4b; --t-header-text: #e0e7ff; --t-cell-bg: #0e1024; --t-cell-text: #e0e7ff; --t-line: #ffffff; --t-day-line: #ffffff; --t-outer-line: #ffffff; }
+    .theme-amber-sand { --t-banner: #f59e0b; --t-banner-text: #1c1917; --t-header: #451a03; --t-header-text: #fef3c7; --t-cell-bg: #17120c; --t-cell-text: #fde68a; --t-line: #ffffff; --t-day-line: #ffffff; --t-outer-line: #ffffff; }
+    .theme-cyan-tech { --t-banner: #06b6d4; --t-banner-text: #083344; --t-header: #164e63; --t-header-text: #cffafe; --t-cell-bg: #091820; --t-cell-text: #cffafe; --t-line: #ffffff; --t-day-line: #ffffff; --t-outer-line: #ffffff; }
+    .theme-violet-luxury { --t-banner: #a855f7; --t-banner-text: #ffffff; --t-header: #3b0764; --t-header-text: #f3e8ff; --t-cell-bg: #130b1d; --t-cell-text: #f3e8ff; --t-line: #ffffff; --t-day-line: #ffffff; --t-outer-line: #ffffff; }
+    .theme-teal-modern { --t-banner: #14b8a6; --t-banner-text: #042f2e; --t-header: #134e4a; --t-header-text: #ccfbf1; --t-cell-bg: #091918; --t-cell-text: #ccfbf1; --t-line: #ffffff; --t-day-line: #ffffff; --t-outer-line: #ffffff; }
+    .theme-slate-steel { --t-banner: #94a3b8; --t-banner-text: #0f172a; --t-header: #1e293b; --t-header-text: #f1f5f9; --t-cell-bg: #0f172a; --t-cell-text: #cbd5e1; --t-line: #ffffff; --t-day-line: #ffffff; --t-outer-line: #ffffff; }
+    .theme-lime-fresh { --t-banner: #84cc16; --t-banner-text: #1a2e05; --t-header: #365314; --t-header-text: #ecfccb; --t-cell-bg: #101809; --t-cell-text: #ecfccb; --t-line: #ffffff; --t-day-line: #ffffff; --t-outer-line: #ffffff; }
+    .theme-orange-sunset { --t-banner: #fb923c; --t-banner-text: #1c1917; --t-header: #431407; --t-header-text: #ffedd5; --t-cell-bg: #180e09; --t-cell-text: #fed7aa; --t-line: #ffffff; --t-day-line: #ffffff; --t-outer-line: #ffffff; }
+    .theme-sky-ocean { --t-banner: #38bdf8; --t-banner-text: #082f49; --t-header: #0c4a6e; --t-header-text: #e0f2fe; --t-cell-bg: #091722; --t-cell-text: #e0f2fe; --t-line: #ffffff; --t-day-line: #ffffff; --t-outer-line: #ffffff; }
 
     /* الجدول الزهري الوردي بفواصل بيضاء نقية */
     .theme-rose-velvet {
@@ -270,6 +273,7 @@
       --t-cell-text: #2e0619;
       --t-line: #ffffff;
       --t-day-line: #ffffff;
+      --t-outer-line: #ffffff;
     }
     .theme-rose-velvet .col-day {
       background: #be185d !important;
@@ -280,11 +284,11 @@
       color: #2e0619;
     }
 
-    .theme-bronze-classic { --t-banner: #d97706; --t-banner-text: #fffbeb; --t-header: #292524; --t-header-text: #fde68a; --t-cell-bg: #141210; --t-cell-text: #e7e5e4; --t-line: #0c0a09; --t-day-line: #060504; }
-    .theme-cobalt-deep { --t-banner: #3b82f6; --t-banner-text: #ffffff; --t-header: #172554; --t-header-text: #dbeafe; --t-cell-bg: #0b1120; --t-cell-text: #dbeafe; --t-line: #060a14; --t-day-line: #03050b; }
-    .theme-mint-dark { --t-banner: #34d399; --t-banner-text: #064e3b; --t-header: #111827; --t-header-text: #a7f3d0; --t-cell-bg: #090d16; --t-cell-text: #d1fae5; --t-line: #04070d; --t-day-line: #020307; }
+    .theme-bronze-classic { --t-banner: #d97706; --t-banner-text: #fffbeb; --t-header: #292524; --t-header-text: #fde68a; --t-cell-bg: #141210; --t-cell-text: #e7e5e4; --t-line: #ffffff; --t-day-line: #ffffff; --t-outer-line: #ffffff; }
+    .theme-cobalt-deep { --t-banner: #3b82f6; --t-banner-text: #ffffff; --t-header: #172554; --t-header-text: #dbeafe; --t-cell-bg: #0b1120; --t-cell-text: #dbeafe; --t-line: #ffffff; --t-day-line: #ffffff; --t-outer-line: #ffffff; }
+    .theme-mint-dark { --t-banner: #34d399; --t-banner-text: #064e3b; --t-header: #111827; --t-header-text: #a7f3d0; --t-cell-bg: #090d16; --t-cell-text: #d1fae5; --t-line: #ffffff; --t-day-line: #ffffff; --t-outer-line: #ffffff; }
 
-    /* رسمي أبيض بالكامل */
+    /* رسمي أبيض بالكامل: فواصل سوداء واضحة بين الأيام والصفوف */
     .theme-official-white {
       --t-banner: #ffffff;
       --t-banner-text: #000000;
@@ -292,8 +296,21 @@
       --t-header-text: #000000;
       --t-cell-bg: #ffffff;
       --t-cell-text: #000000;
-      --t-line: #475569;
+      --t-line: #334155;
       --t-day-line: #000000;
+      --t-outer-line: #000000;
+    }
+    .theme-official-white table.grid-table tr td,
+    .theme-official-white table.grid-table tr th {
+      border-top: 1px solid #1e293b;
+      border-bottom: 1px solid #1e293b;
+    }
+    .theme-official-white table.grid-table tr[data-period="1"] td,
+    .theme-official-white table.grid-table tr[data-period="1"] th {
+      border-top: 2px solid #000000;
+    }
+    .theme-official-white table.grid-table tr.day-end td {
+      border-bottom: 2px solid #000000;
     }
     .theme-official-white .col-day {
       background: #cbd5e1 !important;
@@ -307,7 +324,7 @@
     @media print {
       @page {
         size: A4 landscape;
-        margin: 2mm;
+        margin: 4mm;
       }
       html, body {
         width: 100%;
@@ -315,20 +332,21 @@
         margin: 0 !important;
         padding: 0 !important;
         background: #fff !important;
-        overflow: hidden !important;
       }
       .page {
         display: block !important;
         max-width: 100% !important;
+        width: 100% !important;
         margin: 0 !important;
         padding: 0 !important;
-        gap: 0 !important;
       }
-      .card:not(.table-card) {
+      .card:not(.table-card),
+      .table-card .card-title {
         display: none !important;
       }
       .table-card {
         display: block !important;
+        width: 100% !important;
         border: none !important;
         padding: 0 !important;
         margin: 0 !important;
@@ -339,9 +357,6 @@
         break-before: avoid !important;
         break-after: avoid !important;
       }
-      .table-card .card-title {
-        display: none !important;
-      }
       .table-wrap {
         overflow: visible !important;
         width: 100% !important;
@@ -349,6 +364,7 @@
       #scheduleSheet {
         min-width: 0 !important;
         width: 100% !important;
+        max-width: 100% !important;
         border-radius: 0 !important;
         page-break-inside: avoid !important;
         break-inside: avoid !important;
@@ -356,39 +372,39 @@
         print-color-adjust: exact;
       }
       .sheet-title {
-        font-size: 0.72rem !important;
-        padding: 2px 4px !important;
-        line-height: 1.15 !important;
+        font-size: 0.92rem !important;
+        padding: 4px 6px !important;
+        line-height: 1.25 !important;
       }
       .sheet-sub {
-        font-size: 0.58rem !important;
-        padding: 1.5px 4px !important;
-        line-height: 1.1 !important;
+        font-size: 0.72rem !important;
+        padding: 3px 6px !important;
+        line-height: 1.2 !important;
       }
       .sheet-foot {
-        font-size: 0.56rem !important;
-        padding: 2px 4px !important;
-        line-height: 1.1 !important;
+        font-size: 0.7rem !important;
+        padding: 3px 6px !important;
+        line-height: 1.2 !important;
       }
       table.grid-table {
-        font-size: 0.39rem !important;
+        font-size: 0.52rem !important;
         width: 100% !important;
       }
       table.grid-table th,
       table.grid-table td {
-        padding: 0.5px 1px !important;
-        line-height: 1.02 !important;
+        padding: 1.5px 1px !important;
+        line-height: 1.15 !important;
         height: auto !important;
         -webkit-print-color-adjust: exact;
         print-color-adjust: exact;
       }
       .col-day {
-        width: 13px !important;
-        font-size: 0.44rem !important;
+        width: 18px !important;
+        font-size: 0.56rem !important;
       }
       .col-period {
-        width: 12px !important;
-        font-size: 0.44rem !important;
+        width: 16px !important;
+        font-size: 0.56rem !important;
       }
     }
   </style>
@@ -478,7 +494,7 @@
         <label>اختر صيغة الملف:</label>
         <select id="formatSelect">
           <option value="pdf">PDF / طباعة مباشرة (صفحة أفقية A4 واحدة)</option>
-          <option value="doc">Word (.doc) بتصميم وألوان الجدول</option>
+          <option value="doc">Word (.doc) بتصميم وألوان الجدول واتجاه RTL</option>
         </select>
       </div>
       <div class="field" style="display:flex; align-items:flex-end;">
@@ -640,7 +656,6 @@
         }
       });
 
-      // استخراج عدد الحصص المرتبط بكلمة (حصة/حصص) أو آخر رقم واضح بالسطر
       let quota = 15;
       const qWithWord = line.match(/(\d+)\s*(حصة|حصص)/);
       if (qWithWord) {
@@ -654,7 +669,6 @@
 
       const allowedClassIndices = matchTargetClasses(line, allClasses);
 
-      // البحث عن المادة أولاً من النص الأصلي حتى لا تضيع أبداً
       let subject = "";
       const rawWords = line.split(/[\s،,-]+/).map(w => w.trim()).filter(Boolean);
       for (let i = 0; i < rawWords.length; i++) {
@@ -666,7 +680,6 @@
         }
       }
 
-      // إزالة كلمات التفرغ والحصص والمراحل والشعب والأيام والأرقام لاستخراج اسم المدرس بدقة
       let cleaned = line
         .replace(/\d+\s*(حصة|حصص)?/g, ' ')
         .replace(/\b\d+\b/g, ' ')
@@ -833,15 +846,17 @@
 
   function saveDocWithDesign() {
     const sheetEl = document.getElementById('scheduleSheet');
+    const isWhiteOfficial = sheetEl.classList.contains('theme-official-white');
     const styles = getComputedStyle(sheetEl);
+
     const bannerBg = styles.getPropertyValue('--t-banner').trim() || '#ffffff';
     const bannerColor = styles.getPropertyValue('--t-banner-text').trim() || '#000000';
     const headerBg = styles.getPropertyValue('--t-header').trim() || '#e2e8f0';
     const headerColor = styles.getPropertyValue('--t-header-text').trim() || '#000000';
     const cellBg = styles.getPropertyValue('--t-cell-bg').trim() || '#ffffff';
     const cellColor = styles.getPropertyValue('--t-cell-text').trim() || '#000000';
-    const lineColor = styles.getPropertyValue('--t-line').trim() || '#475569';
-    const dayLineColor = styles.getPropertyValue('--t-day-line').trim() || '#000000';
+    const rowBorder = isWhiteOfficial ? '#1e293b' : '#ffffff';
+    const dayBorder = isWhiteOfficial ? '#000000' : '#ffffff';
 
     const content = `<!DOCTYPE html>
 <html lang="ar" dir="rtl">
@@ -849,7 +864,9 @@
   <meta charset="utf-8">
   <style>
     @page { size: A4 landscape; margin: 4mm; }
-    body {
+    html, body {
+      direction: rtl;
+      text-align: right;
       font-family: Tahoma, Arial, sans-serif;
       margin: 0;
       padding: 4px;
@@ -863,7 +880,7 @@
       font-weight: bold;
       font-size: 13px;
       padding: 5px;
-      border: 1.5px solid ${dayLineColor};
+      border: 2px solid ${dayBorder};
     }
     .sheet-sub {
       background: ${headerBg};
@@ -872,8 +889,9 @@
       font-weight: bold;
       font-size: 10px;
       padding: 3px;
-      border-left: 1.5px solid ${dayLineColor};
-      border-right: 1.5px solid ${dayLineColor};
+      border-left: 2px solid ${dayBorder};
+      border-right: 2px solid ${dayBorder};
+      border-bottom: 1.5px solid ${dayBorder};
     }
     .sheet-foot {
       background: ${headerBg};
@@ -882,22 +900,33 @@
       font-weight: bold;
       font-size: 10px;
       padding: 4px;
-      border: 1.5px solid ${dayLineColor};
+      border: 2px solid ${dayBorder};
     }
     table {
       width: 100%;
+      direction: rtl;
       border-collapse: collapse;
       table-layout: fixed;
       font-size: 7.5px;
       background: ${cellBg};
       color: ${cellColor};
-      border: 1.5px solid ${dayLineColor};
+      border: 2px solid ${dayBorder};
     }
     th, td {
-      border: 1px solid ${lineColor};
+      border-top: 1px solid ${rowBorder};
+      border-bottom: 1px solid ${rowBorder};
+      border-left: 1px solid ${rowBorder};
+      border-right: 1px solid ${rowBorder};
       text-align: center;
       padding: 2px 1px;
       word-break: break-word;
+    }
+    tr[data-period="1"] td,
+    tr[data-period="1"] th {
+      border-top: 2px solid ${dayBorder};
+    }
+    tr.day-end td {
+      border-bottom: 2px solid ${dayBorder};
     }
     thead th {
       background: ${headerBg};
@@ -909,13 +938,10 @@
       color: ${headerColor};
       font-weight: bold;
     }
-    .day-end td {
-      border-bottom: 1.5px solid ${dayLineColor};
-    }
   </style>
 </head>
-<body>
-  ${sheetEl.innerHTML}
+<body dir="rtl">
+  ${sheetEl.outerHTML}
 </body>
 </html>`;
 
