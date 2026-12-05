@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>مصفوفة الجداول المدرسية</title>
+  <title>جدول العروة الوثقى</title>
+  <script src="https://unpkg.com/docx@8.5.0/build/index.umd.js"></script>
   <style>
     :root {
       --bg-app: #090d16;
@@ -324,11 +325,11 @@
     @media print {
       @page {
         size: A4 landscape;
-        margin: 2mm;
+        margin: 3mm;
       }
       html, body {
         width: 100% !important;
-        height: auto !important;
+        height: 100% !important;
         margin: 0 !important;
         padding: 0 !important;
         background: #fff !important;
@@ -365,10 +366,14 @@
         padding: 0 !important;
       }
       #scheduleSheet {
-        display: block !important;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: space-between !important;
         min-width: 0 !important;
         width: 100% !important;
         max-width: 100% !important;
+        min-height: 196mm !important;
+        max-height: 202mm !important;
         margin: 0 !important;
         border-radius: 0 !important;
         page-break-inside: avoid !important;
@@ -377,43 +382,48 @@
         print-color-adjust: exact;
       }
       .sheet-title {
-        font-size: 0.92rem !important;
-        padding: 3px 6px !important;
-        line-height: 1.15 !important;
+        font-size: 1.08rem !important;
+        padding: 5px 8px !important;
+        line-height: 1.25 !important;
+        flex-shrink: 0;
       }
       .sheet-sub {
-        font-size: 0.72rem !important;
-        padding: 2px 6px !important;
-        line-height: 1.15 !important;
+        font-size: 0.84rem !important;
+        padding: 3.5px 8px !important;
+        line-height: 1.2 !important;
+        flex-shrink: 0;
       }
       .sheet-foot {
-        font-size: 0.72rem !important;
-        padding: 2.5px 6px !important;
-        line-height: 1.15 !important;
+        font-size: 0.82rem !important;
+        padding: 4.5px 8px !important;
+        line-height: 1.2 !important;
+        flex-shrink: 0;
         page-break-before: avoid !important;
         break-before: avoid !important;
       }
       table.grid-table {
-        font-size: 0.52rem !important;
+        font-size: 0.64rem !important;
         width: 100% !important;
+        flex: 1 1 auto;
+        height: 100% !important;
       }
       table.grid-table th,
       table.grid-table td {
-        padding: 1.3px 1px !important;
-        line-height: 1.12 !important;
+        padding: 2.5px 1.2px !important;
+        line-height: 1.18 !important;
         height: auto !important;
         -webkit-print-color-adjust: exact;
         print-color-adjust: exact;
       }
       .col-day {
-        width: 19px !important;
-        font-size: 0.56rem !important;
+        width: 23px !important;
+        font-size: 0.68rem !important;
         writing-mode: vertical-rl !important;
         transform: rotate(180deg) !important;
       }
       .col-period {
-        width: 16px !important;
-        font-size: 0.56rem !important;
+        width: 19px !important;
+        font-size: 0.68rem !important;
       }
     }
   </style>
@@ -499,7 +509,7 @@
         <label>اختر صيغة الملف:</label>
         <select id="formatSelect">
           <option value="pdf">PDF / طباعة مباشرة (صفحة أفقية A4 واحدة)</option>
-          <option value="doc">Word (.doc) بتصميم وألوان الجدول واتجاه RTL</option>
+          <option value="docx">Word (.docx) متوافق مع التلفون والحاسبة</option>
         </select>
       </div>
       <div class="field" style="display:flex; align-items:flex-end;">
@@ -590,7 +600,6 @@
     return map;
   }
 
-  // مطابقة صارمة للشعب المذكورة في السطر فقط
   function matchTargetClasses(line, allClasses) {
     const tokens = normalizeArabic(line)
       .split(/[\s،,]+/)
@@ -777,7 +786,6 @@
     const summaryPerClass = {};
     const lineReports = [];
 
-    // لكل سطر: تقسيم الحصص بالتساوي على الشعب المحددة في هذا السطر فقط
     rules.forEach((rule, ruleIdx) => {
       const targetClasses = rule.allowedClassIndices.slice();
       const lineState = {
@@ -816,14 +824,12 @@
             const cellKey = `${rIdx}_${cIdx}`;
             if (occupied.has(cellKey)) return;
 
-            // هل المدرس مشغول بنفس هذه الحصة في شعبة أخرى؟
             const sameSlotTeacherBusy = Array.from({ length: classes.length }, (_, k) => {
               if (k === cIdx) return false;
               const tdTeach = row.querySelector(`.c-teach[data-c="${k}"]`);
               return tdTeach && tdTeach.textContent === rule.name;
             }).some(Boolean);
 
-            // تكرار نفس المادة أو نفس المدرس بنفس اليوم وبنفس الشعبة
             const sameDaySameClassCount = rows.reduce((acc, r) => {
               if (r.getAttribute('data-day') !== day) return acc;
               const tdT = r.querySelector(`.c-teach[data-c="${cIdx}"]`);
@@ -833,7 +839,6 @@
               return acc + ((hitT || hitS) ? 1 : 0);
             }, 0);
 
-            // عدد حصص المدرس في هذا اليوم بشكل عام
             const dayTotalForTeacher = rows.reduce((acc, r) => {
               if (r.getAttribute('data-day') !== day) return acc;
               let c = 0;
@@ -858,25 +863,20 @@
           if (!candidates.length) break;
 
           candidates.sort((a, b) => {
-            // 1. عدم تكرار نفس المادة/المدرس في نفس الشعبة وبنفس اليوم
             if (a.sameDaySameClassCount !== b.sameDaySameClassCount) {
               return a.sameDaySameClassCount - b.sameDaySameClassCount;
             }
-            // 2. عدم تعارض المدرس بنفس الحصة في شعبة أخرى
             if (a.sameSlotTeacherBusy !== b.sameSlotTeacherBusy) {
               return a.sameSlotTeacherBusy - b.sameSlotTeacherBusy;
             }
-            // 3. تفضيل يوم جديد لم يُستخدم لهذه الشعبة بعد
             const aDayFresh = usedDaysInThisClass.has(a.day) ? 1 : 0;
             const bDayFresh = usedDaysInThisClass.has(b.day) ? 1 : 0;
             if (aDayFresh !== bDayFresh) return aDayFresh - bDayFresh;
 
-            // 4. توازن أيام الأسبوع للمدرس
             if (a.dayTotalForTeacher !== b.dayTotalForTeacher) {
               return a.dayTotalForTeacher - b.dayTotalForTeacher;
             }
 
-            // 5. تنويع أرقام الحصص
             const shiftA = (a.period + clsOrder + ruleIdx + guard) % rows.length;
             const shiftB = (b.period + clsOrder + ruleIdx + guard) % rows.length;
             return shiftA - shiftB;
@@ -942,125 +942,230 @@
   function exportSelectedFormat() {
     const fmt = document.getElementById('formatSelect').value;
     if (fmt === 'pdf') window.print();
-    else if (fmt === 'doc') saveDocWithDesign();
+    else if (fmt === 'docx') saveRealDocx();
   }
 
-  function saveDocWithDesign() {
+  function cleanHex(cssColor, fallback) {
+    if (!cssColor) return fallback;
+    const c = cssColor.trim();
+    if (c.startsWith('#')) {
+      const h = c.slice(1);
+      if (h.length === 3) return h.split('').map(ch => ch + ch).join('').toUpperCase();
+      return h.toUpperCase();
+    }
+    const m = c.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/i);
+    if (m) {
+      return [m[1], m[2], m[3]]
+        .map(n => parseInt(n, 10).toString(16).padStart(2, '0'))
+        .join('')
+        .toUpperCase();
+    }
+    return fallback;
+  }
+
+  async function saveRealDocx() {
     const sheetEl = document.getElementById('scheduleSheet');
-    const isWhiteOfficial = sheetEl.classList.contains('theme-official-white');
     const styles = getComputedStyle(sheetEl);
 
-    const bannerBg = styles.getPropertyValue('--t-banner').trim() || '#ffffff';
-    const bannerColor = styles.getPropertyValue('--t-banner-text').trim() || '#000000';
-    const headerBg = styles.getPropertyValue('--t-header').trim() || '#e2e8f0';
-    const headerColor = styles.getPropertyValue('--t-header-text').trim() || '#000000';
-    const cellBg = styles.getPropertyValue('--t-cell-bg').trim() || '#ffffff';
-    const cellColor = styles.getPropertyValue('--t-cell-text').trim() || '#000000';
-    const rowBorder = isWhiteOfficial ? '#1e293b' : '#ffffff';
-    const dayBorder = isWhiteOfficial ? '#000000' : '#ffffff';
+    const bannerBg = cleanHex(styles.getPropertyValue('--t-banner'), 'FFFFFF');
+    const bannerColor = cleanHex(styles.getPropertyValue('--t-banner-text'), '000000');
+    const headerBg = cleanHex(styles.getPropertyValue('--t-header'), 'E2E8F0');
+    const headerColor = cleanHex(styles.getPropertyValue('--t-header-text'), '000000');
+    const cellBg = cleanHex(styles.getPropertyValue('--t-cell-bg'), 'FFFFFF');
+    const cellColor = cleanHex(styles.getPropertyValue('--t-cell-text'), '000000');
+    const borderColor = sheetEl.classList.contains('theme-official-white') ? '000000' : 'FFFFFF';
 
-    const content = `<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-  <meta charset="utf-8">
-  <style>
-    @page { size: A4 landscape; margin: 3mm; }
-    body {
-      direction: rtl;
-      text-align: right;
-      font-family: Tahoma, Arial, sans-serif;
-      margin: 0;
-      padding: 3px;
-      background: ${cellBg};
-      color: ${cellColor};
-    }
-    .sheet-title {
-      direction: rtl;
-      background: ${bannerBg};
-      color: ${bannerColor};
-      text-align: center;
-      font-weight: bold;
-      font-size: 13px;
-      padding: 5px;
-      border: 2px solid ${dayBorder};
-    }
-    .sheet-sub {
-      direction: rtl;
-      background: ${headerBg};
-      color: ${headerColor};
-      text-align: center;
-      font-weight: bold;
-      font-size: 10px;
-      padding: 3px;
-      border-left: 2px solid ${dayBorder};
-      border-right: 2px solid ${dayBorder};
-      border-bottom: 1.5px solid ${dayBorder};
-    }
-    .sheet-foot {
-      direction: rtl;
-      background: ${headerBg};
-      color: ${headerColor};
-      text-align: center;
-      font-weight: bold;
-      font-size: 10px;
-      padding: 4px;
-      border: 2px solid ${dayBorder};
-    }
-    table {
-      width: 100%;
-      direction: rtl;
-      border-collapse: collapse;
-      table-layout: fixed;
-      font-size: 7.5px;
-      background: ${cellBg};
-      color: ${cellColor};
-      border: 2px solid ${dayBorder};
-    }
-    tr {
-      direction: rtl;
-    }
-    th, td {
-      direction: rtl;
-      unicode-bidi: isolate;
-      border-top: 1px solid ${rowBorder};
-      border-bottom: 1px solid ${rowBorder};
-      border-left: 1px solid ${rowBorder};
-      border-right: 1px solid ${rowBorder};
-      text-align: center;
-      padding: 2px 1px;
-      word-break: break-word;
-    }
-    tr[data-period="1"] td,
-    tr[data-period="1"] th {
-      border-top: 2px solid ${dayBorder};
-    }
-    tr.day-end td {
-      border-bottom: 2px solid ${dayBorder};
-    }
-    thead th {
-      background: ${headerBg};
-      color: ${headerColor};
-      font-weight: bold;
-    }
-    .col-day {
-      background: ${headerBg};
-      color: ${headerColor};
-      font-weight: bold;
-    }
-  </style>
-</head>
-<body dir="rtl">
-  ${sheetEl.outerHTML}
-</body>
-</html>`;
+    const titleText = document.getElementById('outTitle').textContent.trim();
+    const subText = document.getElementById('outSub').textContent.trim();
+    const footText = document.getElementById('outFooter').textContent.trim();
+    const classes = getClasses();
+    const periods = getPeriods();
 
-    const blob = new Blob(['\ufeff' + content], { type: 'application/msword;charset=utf-8;' });
+    if (!window.docx || !window.docx.Document) {
+      alert("تعذر تحميل مولّد DOCX حالياً. تأكد من الاتصال بالإنترنت أو استخدم خيار PDF / طباعة مباشرة.");
+      return;
+    }
+
+    const {
+      Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell,
+      WidthType, AlignmentType, VerticalAlign, BorderStyle, PageOrientation
+    } = window.docx;
+
+    const makeBorder = (size = 4, color = borderColor) => ({
+      style: BorderStyle.SINGLE,
+      size,
+      color
+    });
+
+    const cellBorders = {
+      top: makeBorder(4, borderColor),
+      bottom: makeBorder(4, borderColor),
+      left: makeBorder(4, borderColor),
+      right: makeBorder(4, borderColor)
+    };
+
+    const makeCell = (text, { bg = cellBg, color = cellColor, bold = false, fontSize = 11, rowSpan = 1, colSpan = 1, borders = cellBorders } = {}) => {
+      return new TableCell({
+        children: [
+          new Paragraph({
+            alignment: AlignmentType.CENTER,
+            bidirectional: true,
+            spacing: { before: 15, after: 15 },
+            children: [
+              new TextRun({
+                text: String(text || ""),
+                bold,
+                size: fontSize,
+                color,
+                font: "Tahoma"
+              })
+            ]
+          })
+        ],
+        shading: { fill: bg },
+        verticalAlign: VerticalAlign.CENTER,
+        rowSpan,
+        columnSpan,
+        borders
+      });
+    };
+
+    const tableRows = [];
+
+    // صف العنوان الرئيسي
+    tableRows.push(
+      new TableRow({
+        tableHeader: true,
+        children: [
+          makeCell(titleText, {
+            bg: bannerBg,
+            color: bannerColor,
+            bold: true,
+            fontSize: 18,
+            colSpan: 2 + classes.length * 2,
+            borders: {
+              top: makeBorder(8, borderColor),
+              bottom: makeBorder(8, borderColor),
+              left: makeBorder(8, borderColor),
+              right: makeBorder(8, borderColor)
+            }
+          })
+        ]
+      })
+    );
+
+    // صف الوصف الفرعي
+    tableRows.push(
+      new TableRow({
+        tableHeader: true,
+        children: [
+          makeCell(subText, {
+            bg: headerBg,
+            color: headerColor,
+            bold: true,
+            fontSize: 13,
+            colSpan: 2 + classes.length * 2
+          })
+        ]
+      })
+    );
+
+    // رأس الشعب
+    const h1 = [
+      makeCell("اليوم", { bg: headerBg, color: headerColor, bold: true, fontSize: 12, rowSpan: 2 }),
+      makeCell("الحصة", { bg: headerBg, color: headerColor, bold: true, fontSize: 12, rowSpan: 2 })
+    ];
+    classes.forEach(c => {
+      h1.push(makeCell(c, { bg: headerBg, color: headerColor, bold: true, fontSize: 12, colSpan: 2 }));
+    });
+    tableRows.push(new TableRow({ tableHeader: true, children: h1 }));
+
+    // رأس المادة والمدرس
+    const h2 = [];
+    classes.forEach(() => {
+      h2.push(makeCell("المادة", { bg: headerBg, color: headerColor, bold: true, fontSize: 11 }));
+      h2.push(makeCell("المدرس", { bg: headerBg, color: headerColor, bold: true, fontSize: 11 }));
+    });
+    tableRows.push(new TableRow({ tableHeader: true, children: h2 }));
+
+    // صفوف الأيام والحصص
+    const domRows = Array.from(document.querySelectorAll('#outBody tr'));
+    for (let d = 0; d < DAYS.length; d++) {
+      const day = DAYS[d];
+      for (let p = 1; p <= periods; p++) {
+        const domRow = domRows.find(r => r.getAttribute('data-day') === day && parseInt(r.getAttribute('data-period'), 10) === p);
+        const cells = [];
+        if (p === 1) {
+          cells.push(makeCell(day, { bg: headerBg, color: headerColor, bold: true, fontSize: 12, rowSpan: periods }));
+        }
+        cells.push(makeCell(String(p), { bg: headerBg, color: headerColor, bold: true, fontSize: 11 }));
+
+        for (let idx = 0; idx < classes.length; idx++) {
+          const sVal = domRow ? (domRow.querySelector(`.c-subj[data-c="${idx}"]`)?.textContent || "") : "";
+          const tVal = domRow ? (domRow.querySelector(`.c-teach[data-c="${idx}"]`)?.textContent || "") : "";
+          cells.push(makeCell(sVal, { bg: cellBg, color: cellColor, bold: false, fontSize: 10 }));
+          cells.push(makeCell(tVal, { bg: cellBg, color: cellColor, bold: false, fontSize: 10 }));
+        }
+        tableRows.push(new TableRow({ cantSplit: true, children: cells }));
+      }
+    }
+
+    // صف الملاحظات والتفرغ بالأسفل
+    if (footText) {
+      tableRows.push(
+        new TableRow({
+          cantSplit: true,
+          children: [
+            makeCell(footText, {
+              bg: headerBg,
+              color: headerColor,
+              bold: true,
+              fontSize: 12,
+              colSpan: 2 + classes.length * 2,
+              borders: {
+                top: makeBorder(8, borderColor),
+                bottom: makeBorder(8, borderColor),
+                left: makeBorder(8, borderColor),
+                right: makeBorder(8, borderColor)
+              }
+            })
+          ]
+        })
+      );
+    }
+
+    const doc = new Document({
+      sections: [{
+        properties: {
+          page: {
+            size: {
+              orientation: PageOrientation.LANDSCAPE
+            },
+            margin: {
+              top: 180,
+              bottom: 180,
+              left: 180,
+              right: 180
+            }
+          }
+        },
+        children: [
+          new Table({
+            width: { size: 100, type: WidthType.PERCENTAGE },
+            visuallyRightToLeft: true,
+            rows: tableRows
+          })
+        ]
+      }]
+    });
+
+    const blob = await Packer.toBlob(doc);
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = 'الجدول_المدرسي.doc';
+    link.download = 'الجدول_المدرسي.docx';
     link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
   }
 
   applyShapeOnly();
