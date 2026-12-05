@@ -765,7 +765,6 @@
     const summaryPerClass = {};
     const lineReports = [];
 
-    // بناء قائمة المهام بنظام تناوبي (Round-Robin) بين الشعب المحددة في كل سطر
     const tasks = [];
     rules.forEach((rule, ruleIdx) => {
       const targetClasses = rule.allowedClassIndices.slice();
@@ -820,14 +819,12 @@
         const cellKey = `${rIdx}_${cIdx}`;
         if (occupied.has(cellKey)) return;
 
-        // التحقق هل المدرس مشغول بنفس الحصة في شعبة أخرى
         const sameSlotTeacherBusy = Array.from({ length: classes.length }, (_, k) => {
           if (k === cIdx) return false;
           const tdTeach = row.querySelector(`.c-teach[data-c="${k}"]`);
           return tdTeach && tdTeach.textContent === rule.name;
         }).some(Boolean);
 
-        // عدد تكرار نفس المادة أو نفس المدرس في نفس اليوم وبنفس الشعبة
         const sameDaySameClassCount = rows.reduce((acc, r) => {
           if (r.getAttribute('data-day') !== day) return acc;
           const tdT = r.querySelector(`.c-teach[data-c="${cIdx}"]`);
@@ -837,7 +834,6 @@
           return acc + ((hitT || hitS) ? 1 : 0);
         }, 0);
 
-        // عدد حصص هذا المدرس في هذا اليوم
         const dayTotalForTeacher = rows.reduce((acc, r) => {
           if (r.getAttribute('data-day') !== day) return acc;
           let c = 0;
@@ -848,7 +844,6 @@
           return acc + c;
         }, 0);
 
-        // تنويع رقم الحصة بين الشعب
         const samePeriodBusyInClass = Array.from({ length: classes.length }, (_, k) => {
           const tdS = row.querySelector(`.c-subj[data-c="${k}"]`);
           return tdS && normalizeArabic(tdS.textContent) === normalizeArabic(rule.subject) ? 1 : 0;
@@ -869,19 +864,15 @@
       if (!candidates.length) return;
 
       candidates.sort((a, b) => {
-        // أولوية قصوى: عدم تعارض المدرس بنفس الحصة في شعبة ثانية، ولكن إذا انشغلت كل الحصص البديلة يوزع بدل أن يترك الشعبة فارغة
         if (a.sameSlotTeacherBusy !== b.sameSlotTeacherBusy) {
           return a.sameSlotTeacherBusy - b.sameSlotTeacherBusy;
         }
-        // عدم تكرار نفس المادة بنفس الشعبة في نفس اليوم
         if (a.sameDaySameClassCount !== b.sameDaySameClassCount) {
           return a.sameDaySameClassCount - b.sameDaySameClassCount;
         }
-        // توزيع متساوٍ على أيام الأسبوع
         if (a.dayTotalForTeacher !== b.dayTotalForTeacher) {
           return a.dayTotalForTeacher - b.dayTotalForTeacher;
         }
-        // تنويع الحصص بين الشعب
         if (a.samePeriodBusyInClass !== b.samePeriodBusyInClass) {
           return a.samePeriodBusyInClass - b.samePeriodBusyInClass;
         }
