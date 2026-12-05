@@ -508,7 +508,7 @@
         <label>اختر صيغة الملف:</label>
         <select id="formatSelect">
           <option value="pdf">PDF / طباعة مباشرة (صفحة أفقية A4 واحدة)</option>
-          <option value="docx">ملف DOCX فوري (بدون إنترنت)</option>
+          <option value="png">حفظ صورة للجدول (PNG)</option>
         </select>
       </div>
       <div class="field" style="display:flex; align-items:flex-end;">
@@ -563,15 +563,6 @@
     return String(str).replace(/[&<>"']/g, m => ({
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
     }[m]));
-  }
-
-  function xmlEsc(str) {
-    return String(str || "")
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;")
-      .replace(/'/g, "&apos;");
   }
 
   function normalizeArabic(s) {
@@ -954,335 +945,206 @@
     if (fmt === 'pdf') {
       statusEl.innerHTML = `<span class="ok">✔ تم فتح نافذة الطباعة (A4 أفقية صفحة واحدة).</span>`;
       window.print();
-    } else if (fmt === 'docx') {
-      try {
-        const docxBlob = buildOfflineDocxBlob();
-        const url = URL.createObjectURL(docxBlob);
+    } else if (fmt === 'png') {
+      exportScheduleAsPng(statusEl);
+    }
+  }
+
+  function exportScheduleAsPng(statusEl) {
+    try {
+      const sheetEl = document.getElementById('scheduleSheet');
+      const styles = getComputedStyle(sheetEl);
+
+      const bannerBg = styles.getPropertyValue('--t-banner').trim() || '#ffffff';
+      const bannerColor = styles.getPropertyValue('--t-banner-text').trim() || '#000000';
+      const headerBg = styles.getPropertyValue('--t-header').trim() || '#e2e8f0';
+      const headerColor = styles.getPropertyValue('--t-header-text').trim() || '#000000';
+      const cellBg = styles.getPropertyValue('--t-cell-bg').trim() || '#ffffff';
+      const cellColor = styles.getPropertyValue('--t-cell-text').trim() || '#000000';
+      const lineColor = styles.getPropertyValue('--t-line').trim() || '#334155';
+      const dayLineColor = styles.getPropertyValue('--t-day-line').trim() || '#000000';
+      const outerLineColor = styles.getPropertyValue('--t-outer-line').trim() || '#000000';
+
+      const titleText = document.getElementById('outTitle').textContent.trim();
+      const subText = document.getElementById('outSub').textContent.trim();
+      const footText = document.getElementById('outFooter').textContent.trim();
+      const classes = getClasses();
+      const periods = getPeriods();
+      const totalCols = 2 + classes.length * 2;
+
+      const scale = 2;
+      const width = 1800;
+      const pad = 16;
+      const innerW = width - pad * 2;
+
+      const dayColW = 54;
+      const periodColW = 46;
+      const subColW = (innerW - dayColW - periodColW) / Math.max(1, classes.length * 2);
+
+      const titleH = 44;
+      const subH = 30;
+      const h1H = 32;
+      const h2H = 28;
+      const rowH = 26;
+      const footH = footText ? 34 : 0;
+      const totalRows = DAYS.length * periods;
+      const tableH = h1H + h2H + totalRows * rowH;
+      const height = pad * 2 + titleH + subH + tableH + footH;
+
+      const canvas = document.createElement('canvas');
+      canvas.width = width * scale;
+      canvas.height = height * scale;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(scale, scale);
+
+      ctx.fillStyle = cellBg;
+      ctx.fillRect(0, 0, width, height);
+
+      let y = pad;
+
+      const drawBox = (x, yy, w, h, bg, fg, text, fontStr, vertical = false) => {
+        ctx.fillStyle = bg;
+        ctx.fillRect(x, yy, w, h);
+        ctx.fillStyle = fg;
+        ctx.font = fontStr;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        if (text) {
+          if (vertical) {
+            ctx.save();
+            ctx.translate(x + w / 2, yy + h / 2);
+            ctx.rotate(-Math.PI / 2);
+            ctx.fillText(text, 0, 0);
+            ctx.restore();
+          } else {
+            ctx.fillText(text, x + w / 2, yy + h / 2 + 0.5);
+          }
+        }
+      };
+
+      // العنوان والوصف الفرعي
+      drawBox(pad, y, innerW, titleH, bannerBg, bannerColor, titleText, 'bold 20px Tahoma, Arial, sans-serif');
+      y += titleH;
+      drawBox(pad, y, innerW, subH, headerBg, headerColor, subText, 'bold 14px Tahoma, Arial, sans-serif');
+      y += subH;
+
+      const tableTop = y;
+      const colX = (colIdx) => {
+        // RTL: عمود 0 هو اليوم أقصى اليمين، عمود 1 هو الحصة، ثم الشعب من اليمين لليسار
+        const rightEdge = pad + innerW;
+        if (colIdx === 0) return rightEdge - dayColW;
+        if (colIdx === 1) return rightEdge - dayColW - periodColW;
+        const subIdx = colIdx - 2;
+        return rightEdge - dayColW - periodColW - (subIdx + 1) * subColW;
+      };
+      const colW = (colIdx) => (colIdx === 0 ? dayColW : (colIdx === 1 ? periodColW : subColW));
+
+      // رأس الجدول: اليوم والحصة
+      drawBox(colX(0), y, dayColW, h1H + h2H, headerBg, headerColor, 'اليوم', 'bold 13px Tahoma, Arial, sans-serif');
+      drawBox(colX(1), y, periodColW, h1H + h2H, headerBg, headerColor, 'الحصة', 'bold 13px Tahoma, Arial, sans-serif');
+
+      // أسماء الشعب + المادة/المدرس
+      classes.forEach((clsName, idx) => {
+        const cLeft = 2 + idx * 2;
+        const xSpan = colX(cLeft + 1);
+        drawBox(xSpan, y, subColW * 2, h1H, headerBg, headerColor, clsName, 'bold 12px Tahoma, Arial, sans-serif');
+        drawBox(colX(cLeft), y + h1H, subColW, h2H, headerBg, headerColor, 'المادة', 'bold 11px Tahoma, Arial, sans-serif');
+        drawBox(colX(cLeft + 1), y + h1H, subColW, h2H, headerBg, headerColor, 'المدرس', 'bold 11px Tahoma, Arial, sans-serif');
+      });
+
+      y += h1H + h2H;
+
+      const domRows = Array.from(document.querySelectorAll('#outBody tr'));
+      for (let d = 0; d < DAYS.length; d++) {
+        const day = DAYS[d];
+        const dayStartY = y;
+        const dayBlockH = rowH * periods;
+
+        drawBox(colX(0), dayStartY, dayColW, dayBlockH, headerBg, headerColor, day, 'bold 13px Tahoma, Arial, sans-serif', true);
+
+        for (let p = 1; p <= periods; p++) {
+          const domRow = domRows.find(r => r.getAttribute('data-day') === day && parseInt(r.getAttribute('data-period'), 10) === p);
+          drawBox(colX(1), y, periodColW, rowH, headerBg, headerColor, String(p), 'bold 12px Tahoma, Arial, sans-serif');
+
+          for (let idx = 0; idx < classes.length; idx++) {
+            const cLeft = 2 + idx * 2;
+            const sVal = domRow ? (domRow.querySelector(`.c-subj[data-c="${idx}"]`)?.textContent || "") : "";
+            const tVal = domRow ? (domRow.querySelector(`.c-teach[data-c="${idx}"]`)?.textContent || "") : "";
+            drawBox(colX(cLeft), y, subColW, rowH, cellBg, cellColor, sVal, '11px Tahoma, Arial, sans-serif');
+            drawBox(colX(cLeft + 1), y, subColW, rowH, cellBg, cellColor, tVal, '11px Tahoma, Arial, sans-serif');
+          }
+          y += rowH;
+        }
+      }
+
+      if (footText) {
+        drawBox(pad, y, innerW, footH, headerBg, headerColor, footText, 'bold 14px Tahoma, Arial, sans-serif');
+        y += footH;
+      }
+
+      // خطوط الشبكة والفواصل
+      ctx.strokeStyle = lineColor;
+      ctx.lineWidth = 1;
+
+      // خطوط أفقية داخلية
+      for (let r = 1; r < totalRows; r++) {
+        const yy = tableTop + h1H + h2H + r * rowH;
+        ctx.beginPath();
+        ctx.moveTo(colX(1), yy);
+        ctx.lineTo(pad, yy);
+        ctx.stroke();
+      }
+
+      // خط بين ح1 وح2
+      ctx.beginPath();
+      ctx.moveTo(colX(2), tableTop + h1H);
+      ctx.lineTo(pad, tableTop + h1H);
+      ctx.stroke();
+
+      // خطوط عامودية
+      for (let c = 0; c <= totalCols; c++) {
+        const xx = (c === totalCols) ? pad : (colX(c) + colW(c));
+        ctx.beginPath();
+        ctx.moveTo(xx, tableTop);
+        ctx.lineTo(xx, tableTop + tableH);
+        ctx.stroke();
+      }
+
+      // فواصل الأيام السميكة
+      ctx.strokeStyle = dayLineColor;
+      ctx.lineWidth = 2;
+      for (let d = 0; d <= DAYS.length; d++) {
+        const yy = tableTop + h1H + h2H + d * periods * rowH;
+        ctx.beginPath();
+        ctx.moveTo(pad + innerW, yy);
+        ctx.lineTo(pad, yy);
+        ctx.stroke();
+      }
+
+      // إطار خارجي كامل
+      ctx.strokeStyle = outerLineColor;
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(pad, pad, innerW, y - pad);
+
+      canvas.toBlob(blob => {
+        if (!blob) {
+          statusEl.innerHTML = `<span class="warn">تنبيه:</span> تعذر توليد الصورة.`;
+          return;
+        }
+        const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = 'الجدول_المدرسي.docx';
+        a.download = 'الجدول_المدرسي.png';
         document.body.appendChild(a);
         a.click();
-        statusEl.innerHTML = `<span class="ok">✔ تم توليد الملف. إذا لم يبدأ التنزيل تلقائياً اضغط هنا:</span> <a href="${url}" download="الجدول_المدرسي.docx" style="color:#eab308;font-weight:800;">تحميل الجدول_المدرسي.docx</a>`;
+        statusEl.innerHTML = `<span class="ok">✔ تم حفظ صورة الجدول (PNG). إذا لم يبدأ التنزيل تلقائياً اضغط هنا:</span> <a href="${url}" download="الجدول_المدرسي.png" style="color:#eab308;font-weight:800;">تحميل الجدول_المدرسي.png</a>`;
         setTimeout(() => {
           if (a.parentNode) a.parentNode.removeChild(a);
         }, 500);
-      } catch (err) {
-        statusEl.innerHTML = `<span class="warn">تنبيه:</span> تعذر إنشاء DOCX: ${esc(err && err.message ? err.message : err)}`;
-      }
+      }, 'image/png');
+    } catch (err) {
+      statusEl.innerHTML = `<span class="warn">تنبيه:</span> تعذر إنشاء الصورة: ${esc(err && err.message ? err.message : err)}`;
     }
-  }
-
-  const CRC_TABLE = (() => {
-    const table = new Uint32Array(256);
-    for (let n = 0; n < 256; n++) {
-      let c = n;
-      for (let k = 0; k < 8; k++) {
-        c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
-      }
-      table[n] = c >>> 0;
-    }
-    return table;
-  })();
-
-  function crc32(uint8) {
-    let crc = 0xFFFFFFFF;
-    for (let i = 0; i < uint8.length; i++) {
-      crc = CRC_TABLE[(crc ^ uint8[i]) & 0xFF] ^ (crc >>> 8);
-    }
-    return (crc ^ 0xFFFFFFFF) >>> 0;
-  }
-
-  function createStoredZip(files) {
-    const encoder = new TextEncoder();
-    const localParts = [];
-    const centralParts = [];
-    let offset = 0;
-
-    files.forEach(file => {
-      const nameBytes = encoder.encode(file.name);
-      const dataBytes = (typeof file.data === 'string') ? encoder.encode(file.data) : file.data;
-      const crc = crc32(dataBytes);
-      const size = dataBytes.length;
-
-      const localHeader = new Uint8Array(30 + nameBytes.length);
-      const lv = new DataView(localHeader.buffer);
-      lv.setUint32(0, 0x04034b50, true);
-      lv.setUint16(4, 20, true);
-      lv.setUint16(6, 0x0800, true);
-      lv.setUint16(8, 0, true);
-      lv.setUint16(10, 0, true);
-      lv.setUint16(12, 0, true);
-      lv.setUint32(14, crc, true);
-      lv.setUint32(18, size, true);
-      lv.setUint32(22, size, true);
-      lv.setUint16(26, nameBytes.length, true);
-      lv.setUint16(28, 0, true);
-      localHeader.set(nameBytes, 30);
-
-      localParts.push(localHeader, dataBytes);
-
-      const centralHeader = new Uint8Array(46 + nameBytes.length);
-      const cv = new DataView(centralHeader.buffer);
-      cv.setUint32(0, 0x02014b50, true);
-      cv.setUint16(4, 20, true);
-      cv.setUint16(6, 20, true);
-      cv.setUint16(8, 0x0800, true);
-      cv.setUint16(10, 0, true);
-      cv.setUint16(12, 0, true);
-      cv.setUint16(14, 0, true);
-      cv.setUint32(16, crc, true);
-      cv.setUint32(20, size, true);
-      cv.setUint32(24, size, true);
-      cv.setUint16(28, nameBytes.length, true);
-      cv.setUint16(30, 0, true);
-      cv.setUint16(32, 0, true);
-      cv.setUint16(34, 0, true);
-      cv.setUint16(36, 0, true);
-      cv.setUint32(38, 0, true);
-      cv.setUint32(42, offset, true);
-      centralHeader.set(nameBytes, 46);
-
-      centralParts.push(centralHeader);
-      offset += localHeader.length + dataBytes.length;
-    });
-
-    const centralSize = centralParts.reduce((s, p) => s + p.length, 0);
-    const eocd = new Uint8Array(22);
-    const ev = new DataView(eocd.buffer);
-    ev.setUint32(0, 0x06054b50, true);
-    ev.setUint16(4, 0, true);
-    ev.setUint16(6, 0, true);
-    ev.setUint16(8, files.length, true);
-    ev.setUint16(10, files.length, true);
-    ev.setUint32(12, centralSize, true);
-    ev.setUint32(16, offset, true);
-    ev.setUint16(20, 0, true);
-
-    return new Blob([...localParts, ...centralParts, eocd], {
-      type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
-    });
-  }
-
-  function cleanHex(cssColor, fallback) {
-    if (!cssColor) return fallback;
-    const c = cssColor.trim();
-    if (c.startsWith('#')) {
-      const h = c.slice(1);
-      if (h.length === 3) return h.split('').map(ch => ch + ch).join('').toUpperCase();
-      return h.toUpperCase();
-    }
-    const m = c.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/i);
-    if (m) {
-      return [m[1], m[2], m[3]]
-        .map(n => parseInt(n, 10).toString(16).padStart(2, '0'))
-        .join('')
-        .toUpperCase();
-    }
-    return fallback;
-  }
-
-  function buildOfflineDocxBlob() {
-    const sheetEl = document.getElementById('scheduleSheet');
-    const styles = getComputedStyle(sheetEl);
-
-    const bannerBg = cleanHex(styles.getPropertyValue('--t-banner'), 'FFFFFF');
-    const bannerColor = cleanHex(styles.getPropertyValue('--t-banner-text'), '000000');
-    const headerBg = cleanHex(styles.getPropertyValue('--t-header'), 'E2E8F0');
-    const headerColor = cleanHex(styles.getPropertyValue('--t-header-text'), '000000');
-    const cellBg = cleanHex(styles.getPropertyValue('--t-cell-bg'), 'FFFFFF');
-    const cellColor = cleanHex(styles.getPropertyValue('--t-cell-text'), '000000');
-    const borderHex = sheetEl.classList.contains('theme-official-white') ? '000000' : 'FFFFFF';
-
-    const titleText = document.getElementById('outTitle').textContent.trim();
-    const subText = document.getElementById('outSub').textContent.trim();
-    const footText = document.getElementById('outFooter').textContent.trim();
-    const classes = getClasses();
-    const periods = getPeriods();
-    const totalCols = 2 + classes.length * 2;
-
-    const usableWidth = 16738;
-    const dayColW = 460;
-    const periodColW = 340;
-    const remWidth = Math.max(4000, usableWidth - dayColW - periodColW);
-    const subColW = Math.floor(remWidth / Math.max(1, classes.length * 2));
-
-    const gridColsXml = [
-      `<w:gridCol w:w="${dayColW}"/>`,
-      `<w:gridCol w:w="${periodColW}"/>`,
-      ...Array.from({ length: classes.length * 2 }, () => `<w:gridCol w:w="${subColW}"/>`)
-    ].join('');
-
-    const wCell = (text, { bg = cellBg, fg = cellColor, bold = false, sz = 11, gridSpan = 1, vMerge = '', widthDxa = 0, vertical = false } = {}) => {
-      const spanXml = gridSpan > 1 ? `<w:gridSpan w:val="${gridSpan}"/>` : '';
-      const vMergeXml = vMerge === 'restart'
-        ? `<w:vMerge w:val="restart"/>`
-        : (vMerge === 'continue' ? `<w:vMerge/>` : '');
-      const tcWXml = widthDxa > 0 ? `<w:tcW w:w="${widthDxa}" w:type="dxa"/>` : '';
-      const dirXml = vertical ? `<w:textDirection w:val="btLr"/>` : '';
-      return `
-        <w:tc>
-          <w:tcPr>
-            ${tcWXml}
-            ${spanXml}
-            ${vMergeXml}
-            ${dirXml}
-            <w:shd w:val="clear" w:color="auto" w:fill="${bg}"/>
-            <w:tcMar>
-              <w:top w:w="0" w:type="dxa"/>
-              <w:bottom w:w="0" w:type="dxa"/>
-              <w:left w:w="2" w:type="dxa"/>
-              <w:right w:w="2" w:type="dxa"/>
-            </w:tcMar>
-            <w:vAlign w:val="center"/>
-          </w:tcPr>
-          <w:p>
-            <w:pPr>
-              <w:bidi/>
-              <w:jc w:val="center"/>
-              <w:spacing w:before="0" w:after="0" w:line="120" w:lineRule="exact"/>
-            </w:pPr>
-            <w:r>
-              <w:rPr>
-                <w:rtl/>
-                <w:rFonts w:ascii="Tahoma" w:hAnsi="Tahoma" w:cs="Tahoma"/>
-                ${bold ? '<w:b/><w:bCs/>' : ''}
-                <w:color w:val="${fg}"/>
-                <w:sz w:val="${sz}"/>
-                <w:szCs w:val="${sz}"/>
-              </w:rPr>
-              <w:t xml:space="preserve">${xmlEsc(text)}</w:t>
-            </w:r>
-          </w:p>
-        </w:tc>
-      `;
-    };
-
-    const rowsXml = [];
-
-    rowsXml.push(`
-      <w:tr>
-        <w:tblHeader/>
-        <w:trHeight w:val="210" w:hRule="exact"/>
-        ${wCell(titleText, { bg: bannerBg, fg: bannerColor, bold: true, sz: 16, gridSpan: totalCols, widthDxa: usableWidth })}
-      </w:tr>
-    `);
-
-    rowsXml.push(`
-      <w:tr>
-        <w:tblHeader/>
-        <w:trHeight w:val="145" w:hRule="exact"/>
-        ${wCell(subText, { bg: headerBg, fg: headerColor, bold: true, sz: 11, gridSpan: totalCols, widthDxa: usableWidth })}
-      </w:tr>
-    `);
-
-    let h1 = `
-      <w:tr>
-        <w:tblHeader/>
-        <w:trHeight w:val="165" w:hRule="exact"/>
-        ${wCell("اليوم", { bg: headerBg, fg: headerColor, bold: true, sz: 11, vMerge: 'restart', widthDxa: dayColW })}
-        ${wCell("الحصة", { bg: headerBg, fg: headerColor, bold: true, sz: 11, vMerge: 'restart', widthDxa: periodColW })}
-    `;
-    classes.forEach(c => {
-      h1 += wCell(c, { bg: headerBg, fg: headerColor, bold: true, sz: 11, gridSpan: 2, widthDxa: subColW * 2 });
-    });
-    h1 += `</w:tr>`;
-    rowsXml.push(h1);
-
-    let h2 = `
-      <w:tr>
-        <w:tblHeader/>
-        <w:trHeight w:val="145" w:hRule="exact"/>
-        ${wCell("", { bg: headerBg, fg: headerColor, bold: true, sz: 10, vMerge: 'continue', widthDxa: dayColW })}
-        ${wCell("", { bg: headerBg, fg: headerColor, bold: true, sz: 10, vMerge: 'continue', widthDxa: periodColW })}
-    `;
-    classes.forEach(() => {
-      h2 += wCell("المادة", { bg: headerBg, fg: headerColor, bold: true, sz: 9, widthDxa: subColW });
-      h2 += wCell("المدرس", { bg: headerBg, fg: headerColor, bold: true, sz: 9, widthDxa: subColW });
-    });
-    h2 += `</w:tr>`;
-    rowsXml.push(h2);
-
-    const domRows = Array.from(document.querySelectorAll('#outBody tr'));
-    for (let d = 0; d < DAYS.length; d++) {
-      const day = DAYS[d];
-      for (let p = 1; p <= periods; p++) {
-        const domRow = domRows.find(r => r.getAttribute('data-day') === day && parseInt(r.getAttribute('data-period'), 10) === p);
-        let rXml = `<w:tr><w:cantSplit/><w:trHeight w:val="122" w:hRule="exact"/>`;
-        if (p === 1) {
-          rXml += wCell(day, { bg: headerBg, fg: headerColor, bold: true, sz: 10, vMerge: 'restart', widthDxa: dayColW, vertical: true });
-        } else {
-          rXml += wCell("", { bg: headerBg, fg: headerColor, bold: true, sz: 10, vMerge: 'continue', widthDxa: dayColW, vertical: true });
-        }
-        rXml += wCell(String(p), { bg: headerBg, fg: headerColor, bold: true, sz: 10, widthDxa: periodColW });
-
-        for (let idx = 0; idx < classes.length; idx++) {
-          const sVal = domRow ? (domRow.querySelector(`.c-subj[data-c="${idx}"]`)?.textContent || "") : "";
-          const tVal = domRow ? (domRow.querySelector(`.c-teach[data-c="${idx}"]`)?.textContent || "") : "";
-          rXml += wCell(sVal, { bg: cellBg, fg: cellColor, bold: false, sz: 9, widthDxa: subColW });
-          rXml += wCell(tVal, { bg: cellBg, fg: cellColor, bold: false, sz: 9, widthDxa: subColW });
-        }
-        rXml += `</w:tr>`;
-        rowsXml.push(rXml);
-      }
-    }
-
-    if (footText) {
-      rowsXml.push(`
-        <w:tr>
-          <w:cantSplit/>
-          <w:trHeight w:val="160" w:hRule="exact"/>
-          ${wCell(footText, { bg: headerBg, fg: headerColor, bold: true, sz: 11, gridSpan: totalCols, widthDxa: usableWidth })}
-        </w:tr>
-      `);
-    }
-
-    const documentXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
-  <w:body>
-    <w:tbl>
-      <w:tblPr>
-        <w:bidiVisual/>
-        <w:tblW w:w="${usableWidth}" w:type="dxa"/>
-        <w:tblLayout w:type="fixed"/>
-        <w:tblBorders>
-          <w:top w:val="single" w:sz="8" w:space="0" w:color="${borderHex}"/>
-          <w:bottom w:val="single" w:sz="8" w:space="0" w:color="${borderHex}"/>
-          <w:left w:val="single" w:sz="8" w:space="0" w:color="${borderHex}"/>
-          <w:right w:val="single" w:sz="8" w:space="0" w:color="${borderHex}"/>
-          <w:insideH w:val="single" w:sz="4" w:space="0" w:color="${borderHex}"/>
-          <w:insideV w:val="single" w:sz="4" w:space="0" w:color="${borderHex}"/>
-        </w:tblBorders>
-      </w:tblPr>
-      <w:tblGrid>
-        ${gridColsXml}
-      </w:tblGrid>
-      ${rowsXml.join('\n')}
-    </w:tbl>
-    <w:sectPr>
-      <w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/>
-      <w:pgMar w:top="50" w:right="50" w:bottom="50" w:left="50" w:header="0" w:footer="0" w:gutter="0"/>
-    </w:sectPr>
-  </w:body>
-</w:document>`;
-
-    const contentTypesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
-  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
-  <Default Extension="xml" ContentType="application/xml"/>
-  <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
-</Types>`;
-
-    const relsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
-  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>
-</Relationships>`;
-
-    return createStoredZip([
-      { name: "[Content_Types].xml", data: contentTypesXml },
-      { name: "_rels/.rels", data: relsXml },
-      { name: "word/document.xml", data: documentXml }
-    ]);
   }
 
   applyShapeOnly();
