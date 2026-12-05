@@ -238,7 +238,7 @@
       text-align: center;
     }
 
-    /* 17 شكل ولون للجدول */
+    /* الأشكال والألوان */
     .theme-royal-gold { --t-banner: #eab308; --t-banner-text: #090d16; --t-header: #172554; --t-header-text: #f8fafc; --t-cell-bg: #0f172a; --t-cell-text: #e2e8f0; --t-line: #050811; --t-day-line: #02040a; }
     .theme-emerald-night { --t-banner: #10b981; --t-banner-text: #052e16; --t-header: #064e3b; --t-header-text: #ecfdf5; --t-cell-bg: #0b1917; --t-cell-text: #d1fae5; --t-line: #040d0b; --t-day-line: #020806; }
     .theme-crimson-exec { --t-banner: #f43f5e; --t-banner-text: #ffffff; --t-header: #4c0519; --t-header-text: #ffe4e6; --t-cell-bg: #170b10; --t-cell-text: #ffe4e6; --t-line: #120408; --t-day-line: #0a0204; }
@@ -258,43 +258,98 @@
     .theme-official-white {
       --t-banner: #ffffff;
       --t-banner-text: #000000;
-      --t-header: #f1f5f9;
+      --t-header: #e2e8f0;
       --t-header-text: #000000;
       --t-cell-bg: #ffffff;
       --t-cell-text: #000000;
-      --t-line: #334155;
+      --t-line: #475569;
       --t-day-line: #000000;
     }
+    .theme-official-white .col-day {
+      background: #cbd5e1 !important;
+      color: #000000 !important;
+    }
     .theme-official-white .col-period {
-      background: #e2e8f0;
+      background: #f1f5f9;
       color: #000000;
     }
 
     @media print {
-      @page { size: A4 landscape; margin: 3mm; }
-      body { background: #fff !important; padding: 0 !important; margin: 0 !important; }
-      .card:not(.table-card) { display: none !important; }
-      .table-card { border: none !important; padding: 0 !important; background: transparent !important; }
-      .table-wrap { overflow: visible !important; }
+      @page {
+        size: A4 landscape;
+        margin: 2mm;
+      }
+      html, body {
+        width: 100%;
+        height: auto;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #fff !important;
+        overflow: hidden !important;
+      }
+      .page {
+        display: block !important;
+        max-width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        gap: 0 !important;
+      }
+      .card:not(.table-card) {
+        display: none !important;
+      }
+      .table-card {
+        display: block !important;
+        border: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        background: transparent !important;
+        box-shadow: none !important;
+        page-break-before: avoid !important;
+        page-break-after: avoid !important;
+        break-before: avoid !important;
+        break-after: avoid !important;
+      }
+      .table-card .card-title {
+        display: none !important;
+      }
+      .table-wrap {
+        overflow: visible !important;
+        width: 100% !important;
+      }
       #scheduleSheet {
         min-width: 0 !important;
         width: 100% !important;
         border-radius: 0 !important;
-        border: 1.5px solid #000 !important;
-        page-break-inside: avoid;
-        break-inside: avoid;
+        border: 1.2px solid #000 !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
         -webkit-print-color-adjust: exact;
         print-color-adjust: exact;
       }
-      .sheet-title { font-size: 0.78rem !important; padding: 2px 4px !important; }
-      .sheet-sub { font-size: 0.62rem !important; padding: 2px 4px !important; }
-      .sheet-foot { font-size: 0.6rem !important; padding: 2px 4px !important; }
-      table.grid-table { font-size: 0.42rem !important; width: 100% !important; }
+      .sheet-title {
+        font-size: 0.72rem !important;
+        padding: 2px 4px !important;
+        line-height: 1.15 !important;
+      }
+      .sheet-sub {
+        font-size: 0.58rem !important;
+        padding: 1.5px 4px !important;
+        line-height: 1.1 !important;
+      }
+      .sheet-foot {
+        font-size: 0.56rem !important;
+        padding: 2px 4px !important;
+        line-height: 1.1 !important;
+      }
+      table.grid-table {
+        font-size: 0.39rem !important;
+        width: 100% !important;
+      }
       table.grid-table th,
       table.grid-table td {
-        border: 0.7px solid #000 !important;
-        padding: 0.8px 1px !important;
-        line-height: 1.05 !important;
+        border: 0.6px solid #000 !important;
+        padding: 0.5px 1px !important;
+        line-height: 1.02 !important;
         height: auto !important;
         -webkit-print-color-adjust: exact;
         print-color-adjust: exact;
@@ -302,10 +357,16 @@
       table.grid-table tr[data-period="1"] td,
       table.grid-table tr[data-period="1"] th,
       table.grid-table tr.day-end td {
-        border-bottom: 1.4px solid #000 !important;
+        border-bottom: 1.2px solid #000 !important;
       }
-      .col-day { width: 15px !important; font-size: 0.48rem !important; }
-      .col-period { width: 13px !important; font-size: 0.48rem !important; }
+      .col-day {
+        width: 13px !important;
+        font-size: 0.44rem !important;
+      }
+      .col-period {
+        width: 12px !important;
+        font-size: 0.44rem !important;
+      }
     }
   </style>
 </head>
@@ -313,27 +374,27 @@
 <div class="page">
 
   <section class="card">
-    <h2 class="card-title">🎨 شكل الجدول والألوان (17 شكل)</h2>
+    <h2 class="card-title">🎨 شكل الجدول والألوان</h2>
     <div class="field">
       <label>اختر شكل الجدول:</label>
       <select id="shapeSelect" onchange="applyShapeOnly()">
-        <option value="theme-royal-gold">1. ملكي ذهبي رسمي</option>
-        <option value="theme-emerald-night">2. زمردي ليلي هادئ</option>
-        <option value="theme-crimson-exec">3. قرمزي تنفيذي</option>
-        <option value="theme-indigo-pro">4. نيلي احترافي</option>
-        <option value="theme-amber-sand">5. كهرماني دافئ</option>
-        <option value="theme-cyan-tech">6. سماوي عصري</option>
-        <option value="theme-violet-luxury">7. بنفسجي فاخر</option>
-        <option value="theme-teal-modern">8. تركوازي حديث</option>
-        <option value="theme-slate-steel">9. فولاذي رسمي</option>
-        <option value="theme-lime-fresh">10. ليموني متوازن</option>
-        <option value="theme-orange-sunset">11. برتقالي غروبي</option>
-        <option value="theme-sky-ocean">12. أزرق محيطي</option>
-        <option value="theme-rose-velvet">13. وردي مخملي</option>
-        <option value="theme-bronze-classic">14. برونزي كلاسيكي</option>
-        <option value="theme-cobalt-deep">15. كوبالت عميق</option>
-        <option value="theme-mint-dark">16. نعناعي داكن مريح</option>
-        <option value="theme-official-white">17. رسمي أبيض بالكامل</option>
+        <option value="theme-official-white">1. رسمي أبيض بالكامل</option>
+        <option value="theme-royal-gold">2. ملكي ذهبي رسمي</option>
+        <option value="theme-emerald-night">3. زمردي ليلي هادئ</option>
+        <option value="theme-crimson-exec">4. قرمزي تنفيذي</option>
+        <option value="theme-indigo-pro">5. نيلي احترافي</option>
+        <option value="theme-amber-sand">6. كهرماني دافئ</option>
+        <option value="theme-cyan-tech">7. سماوي عصري</option>
+        <option value="theme-violet-luxury">8. بنفسجي فاخر</option>
+        <option value="theme-teal-modern">9. تركوازي حديث</option>
+        <option value="theme-slate-steel">10. فولاذي رسمي</option>
+        <option value="theme-lime-fresh">11. ليموني متوازن</option>
+        <option value="theme-orange-sunset">12. برتقالي غروبي</option>
+        <option value="theme-sky-ocean">13. أزرق محيطي</option>
+        <option value="theme-rose-velvet">14. وردي مخملي</option>
+        <option value="theme-bronze-classic">15. برونزي كلاسيكي</option>
+        <option value="theme-cobalt-deep">16. كوبالت عميق</option>
+        <option value="theme-mint-dark">17. نعناعي داكن مريح</option>
       </select>
     </div>
   </section>
@@ -395,7 +456,7 @@
         <label>اختر صيغة الملف:</label>
         <select id="formatSelect">
           <option value="pdf">PDF / طباعة مباشرة (صفحة أفقية A4 واحدة)</option>
-          <option value="doc">Word (.doc) بتصميم وألوان الجدول للتحرير</option>
+          <option value="doc">Word (.doc) بتصميم وألوان الجدول</option>
         </select>
       </div>
       <div class="field" style="display:flex; align-items:flex-end;">
@@ -407,7 +468,7 @@
   <section class="card table-card">
     <h2 class="card-title">📋 الجدول الكامل</h2>
     <div class="table-wrap">
-      <div id="scheduleSheet" class="theme-royal-gold">
+      <div id="scheduleSheet" class="theme-official-white">
         <div id="outTitle" class="sheet-title">جدول الدروس اليومية في مدرسة العروة الوثقى للعام الدراسي 2026/2027</div>
         <div id="outSub" class="sheet-sub">13 شعبة • 6 حصص يومياً</div>
         <table class="grid-table" id="mainGrid">
@@ -603,7 +664,7 @@
 
     let statusNote = "";
     if (emptySlots > 0 && unplaced.length > 0) {
-      statusNote = `<div class="warn" style="margin-top:6px;">سبب وجود ${emptySlots} خانة فارغة: بقيت حصص غير موزعة لبعض المدرسين بسبب التفرغ أو عدم التعارض بنفس الحصة (${unplaced.map(u => `${esc(u.name)}: ${u.rem}`).join('، ')}). إذا تزيد عدد الحصص أو تقلل أيام التفرغ تتعبى بالكامل.</div>`;
+      statusNote = `<div class="warn" style="margin-top:6px;">سبب وجود ${emptySlots} خانة فارغة: بقيت حصص غير موزعة لبعض المدرسين بسبب التفرغ أو عدم التعارض بنفس الحصة (${unplaced.map(u => `${esc(u.name)}: ${u.rem}`).join('، ')}).</div>`;
     } else if (emptySlots > 0) {
       statusNote = `<div class="warn" style="margin-top:6px;">ملاحظة: إجمالي حصص المدرسين (${totalRequested}) أقل من إجمالي خانات الجدول (${totalSlots})، لذلك بقيت ${emptySlots} خانة فارغة بشكل طبيعي.</div>`;
     } else {
@@ -627,11 +688,11 @@
     const styles = getComputedStyle(sheetEl);
     const bannerBg = styles.getPropertyValue('--t-banner').trim() || '#ffffff';
     const bannerColor = styles.getPropertyValue('--t-banner-text').trim() || '#000000';
-    const headerBg = styles.getPropertyValue('--t-header').trim() || '#f1f5f9';
+    const headerBg = styles.getPropertyValue('--t-header').trim() || '#e2e8f0';
     const headerColor = styles.getPropertyValue('--t-header-text').trim() || '#000000';
     const cellBg = styles.getPropertyValue('--t-cell-bg').trim() || '#ffffff';
     const cellColor = styles.getPropertyValue('--t-cell-text').trim() || '#000000';
-    const lineColor = styles.getPropertyValue('--t-line').trim() || '#334155';
+    const lineColor = styles.getPropertyValue('--t-line').trim() || '#475569';
     const dayLineColor = styles.getPropertyValue('--t-day-line').trim() || '#000000';
 
     const content = `<!DOCTYPE html>
