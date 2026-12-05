@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>منظومة الجدول المدرسي الذكي</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #1e3a8a;
+            --accent: #facc15;
+            --bg: #f1f5f9;
+            --border: #0f172a;
+        }
+        * { box-sizing: border-box; font-family: 'Cairo', sans-serif; }
+        body { margin: 0; padding: 20px; background: var(--bg); color: #0f172a; }
+        
+        /* لوحة التحكم */
+        .control-panel {
+            background: #fff; padding: 20px; border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08); margin-bottom: 20px;
+        }
+        .panel-header {
+            display: flex; justify-content: space-between; align-items: center;
+            flex-wrap: wrap; gap: 10px; border-bottom: 2px solid #e2e8f0; padding-bottom: 15px; margin-bottom: 15px;
+        }
+        .panel-header h2 { margin: 0; color: var(--primary); font-size: 1.4rem; }
+        .btn-group { display: flex; gap: 8px; flex-wrap: wrap; }
+        button {
+            padding: 8px 16px; border: none; border-radius: 8px; cursor: pointer;
+            font-weight: 700; font-size: 0.9rem; transition: 0.2s; display: inline-flex; align-items: center; gap: 6px;
+        }
+        .btn-primary { background: var(--primary); color: #fff; }
+        .btn-primary:hover { background: #1e40af; }
+        .btn-success { background: #16a34a; color: #fff; }
+        .btn-success:hover { background: #15803d; }
+        .btn-warning { background: #eab308; color: #000; }
+        .btn-info { background: #0284c7; color: #fff; }
+        .btn-danger { background: #dc2626; color: #fff; }
+
+        .grid-inputs {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 15px;
+        }
+        .input-box label { display: block; font-size: 0.85rem; font-weight: 700; margin-bottom: 4px; color: #334155; }
+        .input-box input, .input-box select {
+            width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.9rem;
+        }
+
+        /* منطقة إضافة المدرسين */
+        .teacher-form {
+            display: flex; gap: 10px; flex-wrap: wrap; align-items: end;
+            background: #f8fafc; padding: 12px; border-radius: 8px; border: 1px solid #e2e8f0;
+        }
+        .teacher-list {
+            display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px;
+        }
+        .teacher-tag {
+            background: #e0e7ff; color: #1e3a8a; padding: 4px 10px; border-radius: 20px;
+            font-size: 0.85rem; font-weight: 600; display: flex; align-items: center; gap: 6px;
+        }
+        .teacher-tag span.remove { cursor: pointer; color: #dc2626; font-weight: 800; }
+
+        /* ورقة الجدول للطباعة */
+        .sheet-container {
+            background: #fff; padding: 15px; border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08); overflow-x: auto;
+        }
+        .timetable-header {
+            background: var(--accent); border: 2px solid var(--border);
+            text-align: center; padding: 8px; font-size: 1.3rem; font-weight: 800;
+        }
+        .timetable-subheader {
+            text-align: center; font-weight: 700; font-size: 1rem;
+            padding: 5px; border-left: 2px solid var(--border); border-right: 2px solid var(--border);
+            background: #fff;
+        }
+        table {
+            width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 0.72rem;
+        }
+        th, td {
+            border: 1px solid var(--border); text-align: center; padding: 3px 2px;
+            word-wrap: break-word;
+        }
+        thead th { background: #cbd5e1; font-weight: 800; }
+        .sub-th { background: #e2e8f0; font-size: 0.65rem; }
+        .day-cell {
+            background: #e2e8f0; font-weight: 800; font-size: 0.9rem;
+            writing-mode: vertical-rl; transform: rotate(180deg); width: 28px;
+        }
+        .period-cell { background: #f1f5f9; font-weight: 800; width: 24px; }
+        td[contenteditable="true"]:focus {
+            background: #fef9c3; outline: 2px solid var(--primary);
+        }
+        .conflict-cell { background: #fecaca !important; color: #991b1b; font-weight: bold; }
+        .timetable-footer {
+            border: 2px solid var(--border); border-top: none; padding: 8px;
+            font-weight: 700; font-size: 0.9rem; text-align: center; background: #f8fafc;
+        }
+
+        /* إعدادات الطباعة */
+        @media print {
+            @page { size: A4 landscape; margin: 5mm; }
+            body { background: #fff; padding: 0; }
+            .control-panel { display: none !important; }
+            .sheet-container { box-shadow: none; padding: 0; overflow: visible; }
+            table { font-size: 0.65rem; }
+            .timetable-header { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            thead th, .day-cell, .period-cell { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="control-panel">
+    <div class="panel-header">
+        <h2>🏫 منظومة الجدول المدرسي الذكي</h2>
+        <div class="btn-group">
+            <button class="btn-primary" onclick="autoDistribute()">🤖 توزيع ذكي تلقائي (بدون تعارض)</button>
+            <button class="btn-warning" onclick="checkConflicts()">🔍 فحص التعارضات</button>
+            <button class="btn-success" onclick="window.print()">🖨️ طباعة / حفظ PDF</button>
+            <button class="btn-info" onclick="exportToWord()">📄 تصدير Word (.doc)</button>
+            <button class="btn-info" onclick="exportToExcel()">📊 تصدير Excel (.csv)</button>
+            <button class="btn-danger" onclick="clearTable()">🗑️ تفريغ الجدول</button>
+        </div>
+    </div>
+
+    <div class="grid-inputs">
+        <div class="input-box">
+            <label>اسم المدرسة والعام الدراسي:</label>
+            <input type="text" id="schoolTitle" value="جدول الدروس اليومية في مدرسة العروة الوثقى للعام الدراسي ٢٠٢٧/٢٠٢٦" oninput="updateHeaders()">
+        </div>
+        <div class="input-box">
+            <label>الشعب (افصل بينها بفاصلة):</label>
+            <input type="text" id="classesInput" value="الأول أ, الأول ب, الأول ج, الأول د, الثاني أ, الثاني ب, الثاني ج, الثاني د, الثاني هـ, الثالث أ, الثالث ب, الثالث ج, الثالث د" onchange="buildTable()">
+        </div>
+        <div class="input-box">
+            <label>ملاحظات التفرغ (أسفل الجدول):</label>
+            <input type="text" id="footerNote" value="التفرغ : ريام الخميس  |  نور وأحمد الاثنين  |  رهام الثلاثاء  |  توزيع مواقع الحصص لكل مدرس بفارق لا يزيد على حصة واحدة" oninput="updateHeaders()">
+        </div>
+    </div>
+
+    <div class="teacher-form">
+        <div class="input-box">
+            <label>اسم المدرس:</label>
+            <input type="text" id="tName" placeholder="مثال: ريام">
+        </div>
+        <div class="input-box">
+            <label>المادة:</label>
+            <input type="text" id="tSubject" placeholder="مثال: رياضيات">
+        </div>
+        <div class="input-box" style="width: 100px;">
+            <label>عدد الحصص:</label>
+            <input type="number" id="tQuota" value="12" min="1" max="30">
+        </div>
+        <div class="input-box">
+            <label>يوم التفرغ (العطلة):</label>
+            <select id="tOffDay">
+                <option value="">لا يوجد</option>
+                <option value="الأحد">الأحد</option>
+                <option value="الاثنين">الاثنين</option>
+                <option value="الثلاثاء">الثلاثاء</option>
+                <option value="الأربعاء">الأربعاء</option>
+                <option value="الخميس">الخميس</option>
+            </select>
+        </div>
+        <button class="btn-primary" onclick="addTeacher()">➕ إضافة مدرس</button>
+    </div>
+    <div class="teacher-list" id="teacherList"></div>
+</div>
+
+<div class="sheet-container" id="exportArea">
+    <div class="timetable-header" id="displayTitle">جدول الدروس اليومية في مدرسة العروة الوثقى للعام الدراسي ٢٠٢٧/٢٠٢٦</div>
+    <div class="timetable-subheader" id="displaySubTitle">13 شعبة • 6 حصص يومياً</div>
+    <table id="timetable">
+        <thead id="tableHead"></thead>
+        <tbody id="tableBody"></tbody>
+    </table>
+    <div class="timetable-footer" id="displayFooter">
+        التفرغ : ريام الخميس  |  نور وأحمد الاثنين  |  رهام الثلاثاء  |  توزيع مواقع الحصص لكل مدرس بفارق لا يزيد على حصة واحدة
+    </div>
+</div>
+
+<script>
+    const days = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس"];
+    const periodsPerDay = 6;
+    let teachers = [
+        { name: "ريام", subject: "عربي", quota: 15, offDay: "الخميس" },
+        { name: "نور", subject: "إنكليزي", quota: 15, offDay: "الاثنين" },
+        { name: "أحمد", subject: "رياضيات", quota: 15, offDay: "الاثنين" },
+        { name: "رهام", subject: "علوم", quota: 15, offDay: "الثلاثاء" }
+    ];
+
+    function updateHeaders() {
+        document.getElementById('displayTitle').innerText = document.getElementById('schoolTitle').value;
+        document.getElementById('displayFooter').innerText = document.getElementById('footerNote').value;
+    }
+
+    function renderTeachers() {
+        const list = document.getElementById('teacherList');
+        list.innerHTML = teachers.map((t, i) => `
+            <div class="teacher-tag">
+                ${t.name} (${t.subject}) - ${t.quota} حصة ${t.offDay ? `| تفرغ: ${t.offDay}` : ''}
+                <span class="remove" onclick="removeTeacher(${i})">×</span>
+            </div>
+        `).join('');
+    }
+
+    function addTeacher() {
+        const name = document.getElementById('tName').value.trim();
+        const subject = document.getElementById('tSubject').value.trim();
+        const quota = parseInt(document.getElementById('tQuota').value) || 10;
+        const offDay = document.getElementById('tOffDay').value;
+        if (!name || !subject) return alert("يرجى إدخال اسم المدرس والمادة");
+        teachers.push({ name, subject, quota, offDay });
+        document.getElementById('tName').value = '';
+        document.getElementById('tSubject').value = '';
+        renderTeachers();
+    }
+
+    function removeTeacher(index) {
+        teachers.splice(index, 1);
+        renderTeachers();
+    }
+
+    function getClasses() {
+        return document.getElementById('classesInput').value.split(',').map(c => c.trim()).filter(c => c);
+    }
+
+    function buildTable() {
+        const classes = getClasses();
+        document.getElementById('displaySubTitle').innerText = `${classes.length} شعبة • ${periodsPerDay} حصص يومياً`;
+
+        // بناء الرأس
+        let headHTML = `<tr><th rowspan="2" style="width:28px;">اليوم</th><th rowspan="2" style="width:24px;">الحصة</th>`;
+        classes.forEach(c => headHTML += `<th colspan="2">${c}</th>`);
+        headHTML += `</tr><tr>`;
+        classes.forEach(() => headHTML += `<th class="sub-th">المادة</th><th class="sub-th">المدرس</th>`);
+        headHTML += `</tr>`;
+        document.getElementById('tableHead').innerHTML = headHTML;
+
+        // بناء الجسم
+        let bodyHTML = '';
+        days.forEach(day => {
+            for (let p = 1; p <= periodsPerDay; p++) {
+                bodyHTML += `<tr data-day="${day}" data-period="${p}">`;
+                if (p === 1) {
+                    bodyHTML += `<td class="day-cell" rowspan="${periodsPerDay}">${day}</td>`;
+                }
+                bodyHTML += `<td class="period-cell">${p}</td>`;
+                classes.forEach((c, idx) => {
+                    bodyHTML += `<td contenteditable="true" class="subj-cell" data-class="${idx}"></td>`;
+                    bodyHTML += `<td contenteditable="true" class="teach-cell" data-class="${idx}"></td>`;
+                });
+                bodyHTML += `</tr>`;
+            }
+        });
+        document.getElementById('tableBody').innerHTML = bodyHTML;
+    }
+
+    // خوارزمية التوزيع الذكي ومنع التعارض
+    function autoDistribute() {
+        clearTable();
+        const classes = getClasses();
+        let remainingQuotas = teachers.map(t => ({ ...t, left: t.quota }));
+
+        const rows = document.querySelectorAll('#tableBody tr');
+        rows.forEach(row => {
+            const day = row.getAttribute('data-day');
+            let busyTeachersInPeriod = new Set();
+
+            classes.forEach((cls, clsIdx) => {
+                // اختيار مدرس متاح (عنده حصص متبقية، مو يوم تفرغه، وما عنده درس بنفس الحصة)
+                let available = remainingQuotas.filter(t => t.left > 0 && t.offDay !== day && !busyTeachersInPeriod.has(t.name));
+                if (available.length > 0) {
+                    // اختيار عشوائي متوازن
+                    available.sort((a, b) => b.left - a.left);
+                    let chosen = available[Math.floor(Math.random() * Math.min(3, available.length))];
+                    
+                    row.querySelector(`.subj-cell[data-class="${clsIdx}"]`).innerText = chosen.subject;
+                    row.querySelector(`.teach-cell[data-class="${clsIdx}"]`).innerText = chosen.name;
+                    
+                    chosen.left--;
+                    busyTeachersInPeriod.add(chosen.name);
+                }
+            });
+        });
+        checkConflicts();
+    }
+
+    // فحص التعارضات (نفس المدرس بحصتين بنفس الوقت)
+    function checkConflicts() {
+        document.querySelectorAll('.conflict-cell').forEach(el => el.classList.remove('conflict-cell'));
+        let conflicts = 0;
+        document.querySelectorAll('#tableBody tr').forEach(row => {
+            let seen = {};
+            row.querySelectorAll('.teach-cell').forEach(cell => {
+                let name = cell.innerText.trim();
+                if (name) {
+                    if (seen[name]) {
+                        cell.classList.add('conflict-cell');
+                        seen[name].classList.add('conflict-cell');
+                        conflicts++;
+                    } else {
+                        seen[name] = cell;
+                    }
+                }
+            });
+        });
+        if (conflicts > 0) alert(`تم اكتشاف ${conflicts} تعارض! تم تظليلها باللون الأحمر.`);
+    }
+
+    function clearTable() {
+        document.querySelectorAll('#tableBody td[contenteditable="true"]').forEach(td => {
+            td.innerText = '';
+            td.classList.remove('conflict-cell');
+        });
+    }
+
+    // تصدير إلى Word
+    function exportToWord() {
+        const html = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+        <head><meta charset='utf-8'><style>table{border-collapse:collapse;width:100%;direction:rtl;font-family:Arial;} th,td{border:1px solid #000;text-align:center;padding:4px;font-size:11px;}</style></head>
+        <body dir="rtl">${document.getElementById('exportArea').innerHTML}</body></html>`;
+        const blob = new Blob(['\ufeff', html], { type: 'application/msword' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = 'جدول_الدروس.doc'; a.click();
+    }
+
+    // تصدير إلى Excel (CSV)
+    function exportToExcel() {
+        let csv = [];
+        document.querySelectorAll('#timetable tr').forEach(row => {
+            let rowData = [];
+            row.querySelectorAll('th, td').forEach(cell => rowData.push(`"${cell.innerText.replace(/"/g, '""')}"`));
+            csv.push(rowData.join(','));
+        });
+        const blob = new Blob(['\ufeff' + csv.join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = 'جدول_الدروس.csv'; a.click();
+    }
+
+    // تشغيل مبدئي
+    renderTeachers();
+    buildTable();
+</script>
+</body>
+</html>
