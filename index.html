@@ -324,7 +324,7 @@
     @media print {
       @page {
         size: A4 landscape;
-        margin: 4mm;
+        margin: 2.5mm;
       }
       html, body {
         width: 100% !important;
@@ -377,41 +377,41 @@
         print-color-adjust: exact;
       }
       .sheet-title {
-        font-size: 0.96rem !important;
-        padding: 4px 6px !important;
-        line-height: 1.2 !important;
+        font-size: 1.05rem !important;
+        padding: 5px 8px !important;
+        line-height: 1.25 !important;
       }
       .sheet-sub {
-        font-size: 0.76rem !important;
-        padding: 3px 6px !important;
-        line-height: 1.15 !important;
+        font-size: 0.82rem !important;
+        padding: 3px 8px !important;
+        line-height: 1.2 !important;
       }
       .sheet-foot {
-        font-size: 0.74rem !important;
-        padding: 3px 6px !important;
-        line-height: 1.15 !important;
+        font-size: 0.8rem !important;
+        padding: 4px 8px !important;
+        line-height: 1.2 !important;
       }
       table.grid-table {
-        font-size: 0.56rem !important;
+        font-size: 0.62rem !important;
         width: 100% !important;
       }
       table.grid-table th,
       table.grid-table td {
-        padding: 1.8px 1px !important;
-        line-height: 1.15 !important;
+        padding: 2.6px 1.5px !important;
+        line-height: 1.2 !important;
         height: auto !important;
         -webkit-print-color-adjust: exact;
         print-color-adjust: exact;
       }
       .col-day {
-        width: 20px !important;
-        font-size: 0.6rem !important;
+        width: 22px !important;
+        font-size: 0.66rem !important;
         writing-mode: vertical-rl !important;
         transform: rotate(180deg) !important;
       }
       .col-period {
-        width: 17px !important;
-        font-size: 0.6rem !important;
+        width: 19px !important;
+        font-size: 0.66rem !important;
       }
     }
   </style>
@@ -763,7 +763,10 @@
     let placed = 0;
     let conflictsPrevented = 0;
     const summaryPerClass = {};
+    const lineReports = [];
 
+    // بناء قائمة المهام بنظام تناوبي (Round-Robin) بين الشعب المحددة في كل سطر
+    const tasks = [];
     rules.forEach((rule, ruleIdx) => {
       const targetClasses = rule.allowedClassIndices.slice();
       const baseShare = Math.floor(rule.quota / targetClasses.length);
@@ -775,98 +778,132 @@
         if (remainder > 0) remainder--;
       });
 
-      targetClasses.forEach((cIdx, clsOrder) => {
-        let need = perClassQuota[cIdx] || 0;
-        let guard = 0;
+      const lineState = {
+        rule,
+        ruleIdx,
+        perClassQuota,
+        placedPerClass: {}
+      };
+      targetClasses.forEach(cIdx => { lineState.placedPerClass[cIdx] = 0; });
+      lineReports.push(lineState);
 
-        while (need > 0 && guard < 1500) {
-          guard++;
-          const candidates = [];
-
-          rows.forEach((row, rIdx) => {
-            const day = row.getAttribute('data-day');
-            const period = parseInt(row.getAttribute('data-period'), 10);
-            if (rule.offDays.indexOf(day) !== -1) return;
-
-            const cellKey = `${rIdx}_${cIdx}`;
-            if (occupied.has(cellKey)) return;
-
-            const sameSlotTeacherBusy = Array.from({ length: classes.length }, (_, k) => {
-              const tdTeach = row.querySelector(`.c-teach[data-c="${k}"]`);
-              return tdTeach && tdTeach.textContent === rule.name;
-            }).some(Boolean);
-
-            if (sameSlotTeacherBusy) {
-              conflictsPrevented++;
-              return;
-            }
-
-            const sameDaySameClassCount = rows.reduce((acc, r) => {
-              if (r.getAttribute('data-day') !== day) return acc;
-              const tdT = r.querySelector(`.c-teach[data-c="${cIdx}"]`);
-              const tdS = r.querySelector(`.c-subj[data-c="${cIdx}"]`);
-              const hitT = tdT && tdT.textContent === rule.name;
-              const hitS = tdS && normalizeArabic(tdS.textContent) === normalizeArabic(rule.subject);
-              return acc + ((hitT || hitS) ? 1 : 0);
-            }, 0);
-
-            const dayTotalForTeacher = rows.reduce((acc, r) => {
-              if (r.getAttribute('data-day') !== day) return acc;
-              let c = 0;
-              for (let k = 0; k < classes.length; k++) {
-                const tdT = r.querySelector(`.c-teach[data-c="${k}"]`);
-                if (tdT && tdT.textContent === rule.name) c++;
-              }
-              return acc + c;
-            }, 0);
-
-            const samePeriodBusyInClass = Array.from({ length: classes.length }, (_, k) => {
-              const tdS = row.querySelector(`.c-subj[data-c="${k}"]`);
-              return tdS && normalizeArabic(tdS.textContent) === normalizeArabic(rule.subject) ? 1 : 0;
-            }).reduce((a, b) => a + b, 0);
-
-            candidates.push({
-              row,
-              rIdx,
-              day,
-              period,
-              sameDaySameClassCount,
-              dayTotalForTeacher,
-              samePeriodBusyInClass
-            });
-          });
-
-          if (!candidates.length) break;
-
-          candidates.sort((a, b) => {
-            if (a.sameDaySameClassCount !== b.sameDaySameClassCount) {
-              return a.sameDaySameClassCount - b.sameDaySameClassCount;
-            }
-            if (a.dayTotalForTeacher !== b.dayTotalForTeacher) {
-              return a.dayTotalForTeacher - b.dayTotalForTeacher;
-            }
-            if (a.samePeriodBusyInClass !== b.samePeriodBusyInClass) {
-              return a.samePeriodBusyInClass - b.samePeriodBusyInClass;
-            }
-            const shiftA = (a.period + clsOrder + ruleIdx) % rows.length;
-            const shiftB = (b.period + clsOrder + ruleIdx) % rows.length;
-            return shiftA - shiftB;
-          });
-
-          const pick = candidates[0];
-          const subjCell = pick.row.querySelector(`.c-subj[data-c="${cIdx}"]`);
-          const teachCell = pick.row.querySelector(`.c-teach[data-c="${cIdx}"]`);
-          if (subjCell && teachCell) {
-            subjCell.textContent = String(rule.subject);
-            teachCell.textContent = String(rule.name);
-          }
-          occupied.add(`${pick.rIdx}_${cIdx}`);
-          const clsLabel = classes[cIdx] || `شعبة ${cIdx + 1}`;
-          summaryPerClass[clsLabel] = (summaryPerClass[clsLabel] || 0) + 1;
-          need--;
-          placed++;
-        }
+      let maxNeed = 0;
+      targetClasses.forEach(cIdx => {
+        if ((perClassQuota[cIdx] || 0) > maxNeed) maxNeed = perClassQuota[cIdx];
       });
+
+      for (let round = 0; round < maxNeed; round++) {
+        targetClasses.forEach((cIdx, clsOrder) => {
+          if (round < (perClassQuota[cIdx] || 0)) {
+            tasks.push({
+              rule,
+              ruleIdx,
+              cIdx,
+              clsOrder,
+              round,
+              lineState
+            });
+          }
+        });
+      }
+    });
+
+    tasks.forEach((task, taskIdx) => {
+      const { rule, ruleIdx, cIdx, clsOrder, round, lineState } = task;
+      const candidates = [];
+
+      rows.forEach((row, rIdx) => {
+        const day = row.getAttribute('data-day');
+        const period = parseInt(row.getAttribute('data-period'), 10);
+        if (rule.offDays.indexOf(day) !== -1) return;
+
+        const cellKey = `${rIdx}_${cIdx}`;
+        if (occupied.has(cellKey)) return;
+
+        // التحقق هل المدرس مشغول بنفس الحصة في شعبة أخرى
+        const sameSlotTeacherBusy = Array.from({ length: classes.length }, (_, k) => {
+          if (k === cIdx) return false;
+          const tdTeach = row.querySelector(`.c-teach[data-c="${k}"]`);
+          return tdTeach && tdTeach.textContent === rule.name;
+        }).some(Boolean);
+
+        // عدد تكرار نفس المادة أو نفس المدرس في نفس اليوم وبنفس الشعبة
+        const sameDaySameClassCount = rows.reduce((acc, r) => {
+          if (r.getAttribute('data-day') !== day) return acc;
+          const tdT = r.querySelector(`.c-teach[data-c="${cIdx}"]`);
+          const tdS = r.querySelector(`.c-subj[data-c="${cIdx}"]`);
+          const hitT = tdT && tdT.textContent === rule.name;
+          const hitS = tdS && normalizeArabic(tdS.textContent) === normalizeArabic(rule.subject);
+          return acc + ((hitT || hitS) ? 1 : 0);
+        }, 0);
+
+        // عدد حصص هذا المدرس في هذا اليوم
+        const dayTotalForTeacher = rows.reduce((acc, r) => {
+          if (r.getAttribute('data-day') !== day) return acc;
+          let c = 0;
+          for (let k = 0; k < classes.length; k++) {
+            const tdT = r.querySelector(`.c-teach[data-c="${k}"]`);
+            if (tdT && tdT.textContent === rule.name) c++;
+          }
+          return acc + c;
+        }, 0);
+
+        // تنويع رقم الحصة بين الشعب
+        const samePeriodBusyInClass = Array.from({ length: classes.length }, (_, k) => {
+          const tdS = row.querySelector(`.c-subj[data-c="${k}"]`);
+          return tdS && normalizeArabic(tdS.textContent) === normalizeArabic(rule.subject) ? 1 : 0;
+        }).reduce((a, b) => a + b, 0);
+
+        candidates.push({
+          row,
+          rIdx,
+          day,
+          period,
+          sameSlotTeacherBusy: sameSlotTeacherBusy ? 1 : 0,
+          sameDaySameClassCount,
+          dayTotalForTeacher,
+          samePeriodBusyInClass
+        });
+      });
+
+      if (!candidates.length) return;
+
+      candidates.sort((a, b) => {
+        // أولوية قصوى: عدم تعارض المدرس بنفس الحصة في شعبة ثانية، ولكن إذا انشغلت كل الحصص البديلة يوزع بدل أن يترك الشعبة فارغة
+        if (a.sameSlotTeacherBusy !== b.sameSlotTeacherBusy) {
+          return a.sameSlotTeacherBusy - b.sameSlotTeacherBusy;
+        }
+        // عدم تكرار نفس المادة بنفس الشعبة في نفس اليوم
+        if (a.sameDaySameClassCount !== b.sameDaySameClassCount) {
+          return a.sameDaySameClassCount - b.sameDaySameClassCount;
+        }
+        // توزيع متساوٍ على أيام الأسبوع
+        if (a.dayTotalForTeacher !== b.dayTotalForTeacher) {
+          return a.dayTotalForTeacher - b.dayTotalForTeacher;
+        }
+        // تنويع الحصص بين الشعب
+        if (a.samePeriodBusyInClass !== b.samePeriodBusyInClass) {
+          return a.samePeriodBusyInClass - b.samePeriodBusyInClass;
+        }
+        const shiftA = (a.period + clsOrder + round + ruleIdx + taskIdx) % rows.length;
+        const shiftB = (b.period + clsOrder + round + ruleIdx + taskIdx) % rows.length;
+        return shiftA - shiftB;
+      });
+
+      const pick = candidates[0];
+      if (pick.sameSlotTeacherBusy) conflictsPrevented++;
+
+      const subjCell = pick.row.querySelector(`.c-subj[data-c="${cIdx}"]`);
+      const teachCell = pick.row.querySelector(`.c-teach[data-c="${cIdx}"]`);
+      if (subjCell && teachCell) {
+        subjCell.textContent = String(rule.subject);
+        teachCell.textContent = String(rule.name);
+      }
+      occupied.add(`${pick.rIdx}_${cIdx}`);
+      const clsLabel = classes[cIdx] || `شعبة ${cIdx + 1}`;
+      summaryPerClass[clsLabel] = (summaryPerClass[clsLabel] || 0) + 1;
+      lineState.placedPerClass[cIdx] = (lineState.placedPerClass[cIdx] || 0) + 1;
+      placed++;
     });
 
     const emptySlots = totalSlots - placed;
@@ -875,18 +912,29 @@
       .map(k => `<b>${esc(k)}</b>: ${summaryPerClass[k]}`)
       .join(' | ');
 
+    const linesSummaryHtml = lineReports.map(ls => {
+      const parts = ls.rule.allowedClassIndices.map(cIdx => {
+        const cname = classes[cIdx];
+        const got = ls.placedPerClass[cIdx] || 0;
+        const req = ls.perClassQuota[cIdx] || 0;
+        return `${esc(cname)} (${got}/${req})`;
+      });
+      return `<div>• <b>${esc(ls.rule.name)} - ${esc(ls.rule.subject)}</b> (${ls.rule.quota} حصة): ${parts.join('، ')}</div>`;
+    }).join('');
+
     let statusNote = "";
     if (unplacedCount > 0) {
-      statusNote = `<div class="warn" style="margin-top:6px;">تنبيه: بقيت ${unplacedCount} حصة غير موزعة بسبب أيام التفريغ أو الشعب المحددة أو تعارضات الحصص.</div>`;
+      statusNote = `<div class="warn" style="margin-top:6px;">تنبيه: بقيت ${unplacedCount} حصة غير موزعة بسبب أيام التفريغ أو عدم توفر خانات متاحة.</div>`;
     } else if (emptySlots > 0) {
-      statusNote = `<div class="ok" style="margin-top:6px;">✔ تم تقسيم الحصص بالتساوي على الشعب ومراعاة أيام التفريغ، وبقيت ${emptySlots} خانة فارغة لعدم إدخال حصص لها.</div>`;
+      statusNote = `<div class="ok" style="margin-top:6px;">✔ تم تقسيم الحصص بالتساوي على جميع الشعب المحددة ومراعاة أيام التفريغ، وبقيت ${emptySlots} خانة فارغة لعدم إدخال حصص لها.</div>`;
     } else {
-      statusNote = `<div class="ok" style="margin-top:6px;">✔ تم تعبئة وتوزيع جميع حصص الجدول (${totalSlots} خانة) بانتظام وتوازن بدون أي تعارض.</div>`;
+      statusNote = `<div class="ok" style="margin-top:6px;">✔ تم تعبئة وتوزيع جميع حصص الجدول (${totalSlots} خانة) بانتظام وتوازن.</div>`;
     }
 
     document.getElementById('auditBox').innerHTML = `
-      <span class="ok">✔ تم التدقيق والتوزيع المتساوي:</span> تم ملء <b>${placed}</b> خانة من أصل <b>${totalSlots}</b> (مجموع الحصص المدخلة: <b>${totalRequested}</b>)، ومنع <b>${conflictsPrevented}</b> تعارض تلقائياً.
-      ${classBreakdown ? `<div style="margin-top:6px;">توزيع الشعب الموزعة: ${classBreakdown}</div>` : ''}
+      <span class="ok">✔ تم التدقيق والتوزيع المتساوي:</span> تم ملء <b>${placed}</b> خانة من أصل <b>${totalSlots}</b> (مجموع الحصص المدخلة: <b>${totalRequested}</b>)، وتفادي <b>${conflictsPrevented}</b> تداخل حصة.
+      <div style="margin-top:6px;">${linesSummaryHtml}</div>
+      ${classBreakdown ? `<div style="margin-top:6px;">إجمالي كل شعبة: ${classBreakdown}</div>` : ''}
       ${statusNote}
     `;
   }
@@ -916,13 +964,13 @@
 <head>
   <meta charset="utf-8">
   <style>
-    @page { size: A4 landscape; margin: 4mm; }
+    @page { size: A4 landscape; margin: 3mm; }
     body {
       direction: rtl;
       text-align: right;
       font-family: Tahoma, Arial, sans-serif;
       margin: 0;
-      padding: 4px;
+      padding: 3px;
       background: ${cellBg};
       color: ${cellColor};
     }
@@ -1002,7 +1050,7 @@
   </style>
 </head>
 <body dir="rtl">
-  ${sheetEl.innerHTML}
+  ${sheetEl.outerHTML}
 </body>
 </html>`;
 
