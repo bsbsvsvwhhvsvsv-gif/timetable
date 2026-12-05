@@ -476,7 +476,7 @@
       <textarea id="aiDetailsInput">اسراء فيزياء ثالث أ و ب و ج 6 حصة
 اسراء فيزياء اول أ و ب و ج و د و هـ 10 حصة</textarea>
       <div class="hint-note">
-        مثال: <b>اسراء فيزياء ثالث أ و ب و ج 6 حصة</b> يقسّم الـ 6 حصص بالتساوي على الشعب المحددة، ويقرأ أيام التفريغ من خانة الملاحظات تلقائياً (مثلاً ريام الخميس ما عندها أي حصة يوم الخميس).
+        مثال: <b>اسراء فيزياء ثالث أ و ب و ج 6 حصة</b> يقسّم الـ 6 حصص بالتساوي على الشعب المحددة (2 حصة لكل شعبة)، ويراعي أيام التفريغ من خانة الملاحظات تلقائياً.
       </div>
     </div>
 
@@ -486,7 +486,7 @@
     </div>
 
     <div id="auditBox" class="audit-box">
-      جاهز: اكتب تفاصيلك واضغط على <b>إنشاء وتدقيق الجدول بالذكاء الاصطناعي</b> لتقسيم الحصص بالتساوي ومراعاة أيام التفريغ في الملاحظات.
+      جاهز: اكتب تفاصيلك واضغط على <b>إنشاء وتدقيق الجدول بالذكاء الاصطناعي</b> لتقسيم الحصص بالتساوي على الشعب المحددة ومراعاة أيام التفريغ.
     </div>
   </section>
 
@@ -563,9 +563,8 @@
       .trim();
   }
 
-  // استخراج أيام التفريغ لكل مدرس من خانة الملاحظات (مثلاً: التفرغ: ريام الخميس | نور وأحمد الاثنين | رهام الثلاثاء)
   function parseFooterOffDays(footerText) {
-    const map = {}; // { normTeacherName: Set(days) }
+    const map = {};
     if (!footerText) return map;
 
     const segments = footerText.split(/[|،,\n]+/).map(s => s.trim()).filter(Boolean);
@@ -763,6 +762,7 @@
     const occupied = new Set();
     let placed = 0;
     let conflictsPrevented = 0;
+    const summaryPerClass = {};
 
     rules.forEach((rule, ruleIdx) => {
       const targetClasses = rule.allowedClassIndices.slice();
@@ -779,7 +779,7 @@
         let need = perClassQuota[cIdx] || 0;
         let guard = 0;
 
-        while (need > 0 && guard < 1000) {
+        while (need > 0 && guard < 1500) {
           guard++;
           const candidates = [];
 
@@ -861,6 +861,8 @@
             teachCell.textContent = String(rule.name);
           }
           occupied.add(`${pick.rIdx}_${cIdx}`);
+          const clsLabel = classes[cIdx] || `شعبة ${cIdx + 1}`;
+          summaryPerClass[clsLabel] = (summaryPerClass[clsLabel] || 0) + 1;
           need--;
           placed++;
         }
@@ -869,6 +871,9 @@
 
     const emptySlots = totalSlots - placed;
     const unplacedCount = totalRequested - placed;
+    const classBreakdown = Object.keys(summaryPerClass)
+      .map(k => `<b>${esc(k)}</b>: ${summaryPerClass[k]}`)
+      .join(' | ');
 
     let statusNote = "";
     if (unplacedCount > 0) {
@@ -881,6 +886,7 @@
 
     document.getElementById('auditBox').innerHTML = `
       <span class="ok">✔ تم التدقيق والتوزيع المتساوي:</span> تم ملء <b>${placed}</b> خانة من أصل <b>${totalSlots}</b> (مجموع الحصص المدخلة: <b>${totalRequested}</b>)، ومنع <b>${conflictsPrevented}</b> تعارض تلقائياً.
+      ${classBreakdown ? `<div style="margin-top:6px;">توزيع الشعب الموزعة: ${classBreakdown}</div>` : ''}
       ${statusNote}
     `;
   }
