@@ -494,13 +494,13 @@
 تأميم رياضيات الاول د 5 حصة
 تأميم رياضيات الثاني ج و د 10 حصة
 زينب انكليزي الاول ج 5 حصة
-زينب انكليزي الثاني أ 5 حصة 
+زينب انكليزي الثاني أ 5 حصة
 ريام انكليزي اول أ و ب 10 حصة
 نور انكليزي الاول د و ه 10 حصة
 شروق انكليزي الثاني ب و ج و د 15 حصة
 ياسمين انكليزي الثالث أ و ب و ج 15 حصة
 ورود عربي اول أ و ب و ج 15 حصة
-اثمار عربي اول د و ه 10 حصة 
+اثمار عربي اول د و ه 10 حصة
 زينب عربي ثاني ب و ج و د 15 حصة
 فضاء عربي الثالث ب و ج 10 حصة
 رحاب عربي الثاني أ 5 حصة
@@ -509,7 +509,7 @@
 سرى اسلامية الثالث أ و ب و ج 6 حصة
 سرى اخلاقية الثاني ب و ج و د 3 حصة
 علياء اسلامية الثاني أ و ب و ج و د 8 حصة
-علياء اخلاقية الاول د و ه 2 حصة 
+علياء اخلاقية الاول د و ه 2 حصة
 علياء اخلاقية الثاني أ 1 حصة
 سارة اسلامية الاول أ و ب و ج و د 8 حصة
 سارة اخلاقية الاول أ و ب و ج 3 حصة
@@ -525,7 +525,8 @@
 رهام فنية الأول د و ه 2 حصة
 ذكرى اجتماعيات الثاني أ و ج و د 12 حصة
 ذكرى فنية الثاني ج و د 2 حصة
-خالدة اجتماعيات الاول أ و ب 8 حصة خالدة اجتماعيات الثاني ب 4 حصة
+خالدة اجتماعيات الاول أ و ب 8 حصة
+خالدة اجتماعيات الثاني ب 4 حصة
 خالدة فنية الاول أ و ب 2 حصة
 بتول كيمياء الثاني أ و ب و ج و د 8 حصة
 ايمان كيمياء الاول أ و ب و ج و د و ه 10 حصة
@@ -533,11 +534,11 @@
 ابتهال رياضة الثاني أ و ب و ج و د 4 حصة
 ابتهال رياضة الثالث أ و ب و ج 3 حصة
 غدير احياء الاول أ و ج و د و ه 8 حصة
-غدير احياء الثالث أ و ب و ج 6 حصة 
+غدير احياء الثالث أ و ب و ج 6 حصة
 امل فنية الثالث أ و ب و ج 6 حصة
 امل فنية الاول ج 1 حصة</textarea>
       <div class="hint-note">
-        يعتمد فقط على أسطرك + (علي وأحمد)، مع احترام التفريغ ومنع التضارب والدرس السادس وأمل فنية للثالث.
+        يمنع تكرار المادة بنفس اليوم للشعبة نفسها، ويلتزم بكل مدرس ومادته ومكانه، ويوزع الدرس السادس بشكل متنوع.
       </div>
     </div>
 
@@ -863,16 +864,13 @@
       return false;
     };
 
-    const countTeacherInPeriod = (periodNum, teacherNorm) => {
-      let cnt = 0;
-      rows.forEach((r, rIdx) => {
-        if (parseInt(r.getAttribute('data-period'), 10) !== periodNum) return;
-        for (let c = 0; c < classes.length; c++) {
-          const cell = grid[rIdx][c];
-          if (cell && normalizeArabic(cell.teacher) === teacherNorm) cnt++;
-        }
-      });
-      return cnt;
+    const hasSubjectInDayForClass = (dayStr, cIdx, subjNorm) => {
+      for (let rIdx = 0; rIdx < rows.length; rIdx++) {
+        if (rows[rIdx].getAttribute('data-day') !== dayStr) continue;
+        const cell = grid[rIdx][cIdx];
+        if (cell && normalizeArabic(cell.subject) === subjNorm) return true;
+      }
+      return false;
     };
 
     const countSubjectInDayAndPeriod = (dayStr, periodNum, subjNorm) => {
@@ -899,29 +897,43 @@
       return cnt;
     };
 
-    const countSameDaySameClass = (dayStr, cIdx, teacherNorm, subjNorm) => {
-      let cnt = 0;
-      rows.forEach((r, rIdx) => {
-        if (r.getAttribute('data-day') !== dayStr) return;
-        const cell = grid[rIdx][cIdx];
-        if (!cell) return;
-        if (normalizeArabic(cell.teacher) === teacherNorm || normalizeArabic(cell.subject) === subjNorm) {
-          cnt++;
-        }
-      });
-      return cnt;
-    };
-
     const countTeacherInDay = (dayStr, teacherNorm) => {
       let cnt = 0;
-      rows.forEach((r, rIdx) => {
-        if (r.getAttribute('data-day') !== dayStr) return;
+      for (let rIdx = 0; rIdx < rows.length; rIdx++) {
+        if (rows[rIdx].getAttribute('data-day') !== dayStr) continue;
         for (let c = 0; c < classes.length; c++) {
           const cell = grid[rIdx][c];
           if (cell && normalizeArabic(cell.teacher) === teacherNorm) cnt++;
         }
-      });
+      }
       return cnt;
+    };
+
+    const canPlaceStrictly = (rIdx, cIdx, rule) => {
+      const day = rows[rIdx].getAttribute('data-day');
+      const tNorm = normalizeArabic(rule.name);
+      const sNorm = normalizeArabic(rule.subject);
+
+      if (grid[rIdx][cIdx] !== null) return false;
+      if (rule.allowedClassIndices.indexOf(cIdx) === -1) return false;
+      if (rule.offDays.indexOf(day) !== -1 || isTeacherOffOnDay(tNorm, day)) return false;
+      if (isTeacherBusyAtRow(rIdx, tNorm, cIdx)) return false;
+      if (hasSubjectInDayForClass(day, cIdx, sNorm)) return false;
+      return true;
+    };
+
+    const placeCell = (rIdx, cIdx, rule, locked = false, lineState = null) => {
+      grid[rIdx][cIdx] = {
+        subject: rule.subject,
+        teacher: rule.name,
+        locked
+      };
+      placed++;
+      if (lineState) {
+        lineState.placedPerClass[cIdx] = (lineState.placedPerClass[cIdx] || 0) + 1;
+      }
+      const clsLabel = classes[cIdx];
+      summaryPerClass[clsLabel] = (summaryPerClass[clsLabel] || 0) + 1;
     };
 
     const tasks = [];
@@ -963,54 +975,7 @@
 
     let placed = 0;
 
-    // 1. تثبيت أمل فنية للثالث أ، ب، ج في الدرس السادس دون تكرار نفس المادة أو المدرس
-    const amalThirdTasks = tasks.filter(t => {
-      const tNorm = normalizeArabic(t.rule.name);
-      const sNorm = normalizeArabic(t.rule.subject);
-      const clsNorm = normalizeArabic(classes[t.cIdx] || "");
-      return tNorm === "امل" && sNorm === "فنيه" && clsNorm.indexOf("الثالث") === 0;
-    });
-
-    amalThirdTasks.forEach((task, idx) => {
-      const tNorm = normalizeArabic(task.rule.name);
-      const sNorm = normalizeArabic(task.rule.subject);
-      const targetPeriod = periods;
-
-      let bestRowIdx = -1;
-      let bestScore = Infinity;
-
-      rows.forEach((row, rIdx) => {
-        const p = parseInt(row.getAttribute('data-period'), 10);
-        const day = row.getAttribute('data-day');
-        if (p !== targetPeriod) return;
-        if (task.rule.offDays.indexOf(day) !== -1 || isTeacherOffOnDay(tNorm, day)) return;
-        if (grid[rIdx][task.cIdx] !== null) return;
-        if (isTeacherBusyAtRow(rIdx, tNorm, task.cIdx)) return;
-
-        const sameTeacherSamePeriod = countTeacherInPeriod(p, tNorm);
-        const sameSubjInLast = countSubjectInDayAndPeriod(day, p, sNorm);
-        const dayIdx = DAYS.indexOf(day);
-        const score = sameTeacherSamePeriod * 300 + sameSubjInLast * 300 + countSameDaySameClass(day, task.cIdx, tNorm, sNorm) * 100 + ((dayIdx + idx) % DAYS.length);
-        if (score < bestScore) {
-          bestScore = score;
-          bestRowIdx = rIdx;
-        }
-      });
-
-      if (bestRowIdx !== -1) {
-        grid[bestRowIdx][task.cIdx] = {
-          subject: task.rule.subject,
-          teacher: task.rule.name,
-          locked: true
-        };
-        placed++;
-        task.lineState.placedPerClass[task.cIdx]++;
-        const clsLabel = classes[task.cIdx];
-        summaryPerClass[clsLabel] = (summaryPerClass[clsLabel] || 0) + 1;
-      }
-    });
-
-    // 2. تثبيت بلوكات متصلة للمدرسين الذكور (علي وأحمد) بدون فراغ وباحترام التفريغ
+    // 1. بلوكات متصلة للمدرسين الذكور (علي وأحمد) بدون فراغ وباحترام التفريغ ومنع التكرار والمكان الصحيح
     const aliTasks = tasks.filter(t => normalizeArabic(t.rule.name) === "علي");
     const aliDays = [1, 4]; // الاثنين والخميس فقط
     const aliStartPeriod = 2;
@@ -1023,25 +988,15 @@
       });
 
       aliDays.forEach((dIdx, dayOrder) => {
-        const dayName = DAYS[dIdx];
         let step = 0;
         Object.keys(byClassAli).forEach(cKey => {
           const cIdx = parseInt(cKey, 10);
           const task = byClassAli[cKey][dayOrder];
           if (!task) return;
-          if (task.rule.offDays.indexOf(dayName) !== -1 || isTeacherOffOnDay("علي", dayName)) return;
           const pNum = Math.min(periods - 1, aliStartPeriod + step);
           const rIdx = getRowIndex(dIdx, pNum);
-          if (!grid[rIdx][cIdx] && !isTeacherBusyAtRow(rIdx, "علي", cIdx)) {
-            grid[rIdx][cIdx] = {
-              subject: task.rule.subject,
-              teacher: task.rule.name,
-              locked: true
-            };
-            placed++;
-            task.lineState.placedPerClass[cIdx]++;
-            const clsLabel = classes[cIdx];
-            summaryPerClass[clsLabel] = (summaryPerClass[clsLabel] || 0) + 1;
+          if (canPlaceStrictly(rIdx, cIdx, task.rule)) {
+            placeCell(rIdx, cIdx, task.rule, true, task.lineState);
             step++;
           }
         });
@@ -1059,35 +1014,22 @@
       ];
 
       ahmadDays.forEach((dIdx, pairIdx) => {
-        const dayName = DAYS[dIdx];
-        if (isTeacherOffOnDay("احمد", dayName)) return;
         const pair = pairs[pairIdx] || [];
         pair.forEach((task, offset) => {
           if (!task) return;
-          if (task.rule.offDays.indexOf(dayName) !== -1) return;
-          const pNum = 2 + offset; // حصتان متتاليتان (2 ثم 3) بدون فراغ
+          const pNum = 2 + offset;
           const rIdx = getRowIndex(dIdx, pNum);
-          if (!grid[rIdx][task.cIdx] && !isTeacherBusyAtRow(rIdx, "احمد", task.cIdx)) {
-            grid[rIdx][task.cIdx] = {
-              subject: task.rule.subject,
-              teacher: task.rule.name,
-              locked: true
-            };
-            placed++;
-            task.lineState.placedPerClass[task.cIdx]++;
-            const clsLabel = classes[task.cIdx];
-            summaryPerClass[clsLabel] = (summaryPerClass[clsLabel] || 0) + 1;
+          if (canPlaceStrictly(rIdx, task.cIdx, task.rule)) {
+            placeCell(rIdx, task.cIdx, task.rule, true, task.lineState);
           }
         });
       });
     }
 
-    // 3. فرز بقية المهام بحيث المواد الأساسية تنزل بالحصص الأولى
+    // 2. توزيع بقية المهام المحددة بدقة: لا تكرار للمادة بنفس اليوم للصف، ولا خارج مادة/شعبة/تفرغ المدرس، وتنوع الدرس السادس
     const remainingTasks = tasks.filter(t => {
       const tNorm = normalizeArabic(t.rule.name);
-      if (tNorm === "علي" || tNorm === "احمد") return false;
-      if (amalThirdTasks.indexOf(t) !== -1) return false;
-      return true;
+      return tNorm !== "علي" && tNorm !== "احمد";
     });
 
     remainingTasks.sort((a, b) => {
@@ -1107,36 +1049,36 @@
       let bestScore = Infinity;
 
       rows.forEach((row, rIdx) => {
+        if (!canPlaceStrictly(rIdx, task.cIdx, task.rule)) return;
+
         const day = row.getAttribute('data-day');
         const dayIdx = DAYS.indexOf(day);
         const period = parseInt(row.getAttribute('data-period'), 10);
-        if (task.rule.offDays.indexOf(day) !== -1 || isTeacherOffOnDay(tNorm, day)) return;
-        if (grid[rIdx][task.cIdx] !== null) return;
-        if (isTeacherBusyAtRow(rIdx, tNorm, task.cIdx)) return;
 
         let score = 0;
 
-        const sameDayCount = countSameDaySameClass(day, task.cIdx, tNorm, sNorm);
-        score += sameDayCount * 700;
-
+        // توزيع متوازن على أيام الأسبوع
         const desiredDayIdx = (task.kIndex + task.clsOrder + task.ruleIdx) % DAYS.length;
-        score += Math.abs(dayIdx - desiredDayIdx) * 20;
+        score += Math.abs(dayIdx - desiredDayIdx) * 24;
 
+        // المواد الأساسية بالحصص الأولى، والبقية بالحصص اللاحقة
         if (core) {
-          score += (period - 1) * 45;
+          score += (period - 1) * 40;
         } else {
-          score += (periods - period) * 35;
+          score += (periods - period) * 30;
         }
 
+        // بالدرس السادس: تنويع عشوائي/دوري بين المواد وعدم تكرار المادة أو المدرس
         if (period === periods) {
-          const sameTeacherInLast = countTeacherInDayAndPeriod(day, period, tNorm);
           const sameSubjInLast = countSubjectInDayAndPeriod(day, period, sNorm);
-          score += sameTeacherInLast * 900 + sameSubjInLast * 900;
-          if (core) score += 450;
+          const sameTeachInLast = countTeacherInDayAndPeriod(day, period, tNorm);
+          score += sameSubjInLast * 800 + sameTeachInLast * 800;
+          if (core) score += 260;
+          score += ((idx * 7 + task.cIdx * 3 + dayIdx) % 11) * 9;
         }
 
-        score += countTeacherInDay(day, tNorm) * 22;
-        score += ((period + task.kIndex + task.cIdx) % periods) * 2 + (idx % 5) * 0.1;
+        score += countTeacherInDay(day, tNorm) * 20;
+        score += ((period + task.kIndex + task.cIdx) % periods) * 2;
 
         if (score < bestScore) {
           bestScore = score;
@@ -1144,55 +1086,12 @@
         }
       });
 
-      if (bestRowIdx === -1) {
-        for (let rIdx = 0; rIdx < rows.length; rIdx++) {
-          const day = rows[rIdx].getAttribute('data-day');
-          if (task.rule.offDays.indexOf(day) !== -1 || isTeacherOffOnDay(tNorm, day)) continue;
-          const existing = grid[rIdx][task.cIdx];
-          if (existing && !existing.locked && !isTeacherBusyAtRow(rIdx, tNorm, task.cIdx)) {
-            const oldCell = existing;
-            const oldTNorm = normalizeArabic(oldCell.teacher);
-            for (let r2 = 0; r2 < rows.length; r2++) {
-              const d2 = rows[r2].getAttribute('data-day');
-              if (isTeacherOffOnDay(oldTNorm, d2)) continue;
-              if (!grid[r2][task.cIdx] && !isTeacherBusyAtRow(r2, oldTNorm, task.cIdx)) {
-                grid[r2][task.cIdx] = oldCell;
-                grid[rIdx][task.cIdx] = {
-                  subject: task.rule.subject,
-                  teacher: task.rule.name,
-                  locked: false
-                };
-                placed++;
-                task.lineState.placedPerClass[task.cIdx]++;
-                const clsLabel = classes[task.cIdx];
-                summaryPerClass[clsLabel] = (summaryPerClass[clsLabel] || 0) + 1;
-                bestRowIdx = -2;
-                break;
-              }
-            }
-            if (bestRowIdx === -2) break;
-          }
-        }
-      } else {
-        grid[bestRowIdx][task.cIdx] = {
-          subject: task.rule.subject,
-          teacher: task.rule.name,
-          locked: false
-        };
-        placed++;
-        task.lineState.placedPerClass[task.cIdx]++;
-        const clsLabel = classes[task.cIdx];
-        summaryPerClass[clsLabel] = (summaryPerClass[clsLabel] || 0) + 1;
+      if (bestRowIdx !== -1) {
+        placeCell(bestRowIdx, task.cIdx, task.rule, false, task.lineState);
       }
     });
 
-    // 4. إكمال أي خانات متبقية فقط من نفس المدرسين والمواد الموجودة بقائمتك بدون مواد خارجية
-    const userPool = rules.map(r => ({
-      name: r.name,
-      subject: r.subject,
-      offDays: r.offDays
-    }));
-
+    // 3. إكمال أي خانات فارغة متبقية فقط من نفس المدرسين وموادهم المسموحة بنفس اليوم/الشعبة وبدون تكرار المادة بنفس اليوم
     for (let rIdx = 0; rIdx < rows.length; rIdx++) {
       const day = rows[rIdx].getAttribute('data-day');
       const dayIdx = DAYS.indexOf(day);
@@ -1201,44 +1100,34 @@
       for (let cIdx = 0; cIdx < classes.length; cIdx++) {
         if (grid[rIdx][cIdx] !== null) continue;
 
-        let bestCand = null;
-        let bestCandScore = Infinity;
+        const eligibleRules = rules.filter(r => canPlaceStrictly(rIdx, cIdx, r));
+        if (eligibleRules.length) {
+          let bestRule = null;
+          let bestScore = Infinity;
 
-        for (let f = 0; f < userPool.length; f++) {
-          const cand = userPool[f];
-          const fNorm = normalizeArabic(cand.name);
-          const sNorm = normalizeArabic(cand.subject);
-          if (cand.offDays.indexOf(day) !== -1 || isTeacherOffOnDay(fNorm, day)) continue;
-          if (isTeacherBusyAtRow(rIdx, fNorm, cIdx)) continue;
+          eligibleRules.forEach((cand, fIdx) => {
+            const cNorm = normalizeArabic(cand.name);
+            const sNorm = normalizeArabic(cand.subject);
+            const sameSubjInRow = countSubjectInDayAndPeriod(day, period, sNorm);
+            const sameTeachInRow = countTeacherInDayAndPeriod(day, period, cNorm);
+            const dayLoad = countTeacherInDay(day, cNorm);
+            const periodFit = (period <= 3)
+              ? (isCoreSubject(cand.subject) ? 0 : 70)
+              : (period === periods ? (sameSubjInRow * 700 + sameTeachInRow * 700) : 0);
 
-          const sameDayClassCount = countSameDaySameClass(day, cIdx, fNorm, sNorm);
-          const sameRowSubjCount = countSubjectInDayAndPeriod(day, period, sNorm);
-          const sameRowTeachCount = countTeacherInDayAndPeriod(day, period, fNorm);
-          const corePenalty = (period <= 3 && !isCoreSubject(cand.subject)) ? 80 : 0;
+            const jitter = ((fIdx * 5 + dayIdx * 3 + cIdx * 7 + period) % 13) * 4;
+            const score = sameSubjInRow * 250 + sameTeachInRow * 250 + dayLoad * 25 + periodFit + jitter;
 
-          const rowPenalty = (period === periods)
-            ? (sameRowSubjCount * 1500 + sameRowTeachCount * 1500)
-            : (sameRowSubjCount * 120 + sameRowTeachCount * 120);
+            if (score < bestScore) {
+              bestScore = score;
+              bestRule = cand;
+            }
+          });
 
-          const score = sameDayClassCount * 800 + rowPenalty + corePenalty + ((f + dayIdx * 3 + cIdx) % userPool.length);
-          if (score < bestCandScore) {
-            bestCandScore = score;
-            bestCand = cand;
+          if (bestRule) {
+            placeCell(rIdx, cIdx, bestRule, false, null);
           }
         }
-
-        if (!bestCand) {
-          bestCand = userPool[(rIdx + cIdx) % userPool.length] || { name: "مدرس", subject: "عربي" };
-        }
-
-        grid[rIdx][cIdx] = {
-          subject: bestCand.subject,
-          teacher: bestCand.name,
-          locked: false
-        };
-        placed++;
-        const clsLabel = classes[cIdx];
-        summaryPerClass[clsLabel] = (summaryPerClass[clsLabel] || 0) + 1;
       }
     }
 
@@ -1272,9 +1161,10 @@
     }).join('');
 
     document.getElementById('auditBox').innerHTML = `
-      <span class="ok">✔ تم التوزيع والتدقيق بالكامل (${placed}/${totalSlots} خانة) من قائمتك فقط:</span>
-      <div style="margin-top:4px;">• المواد الأساسية بالحصص الأولى، والدرس السادس بلا تكرار للمادة أو المدرس، وأمل فنية للثالث بالدرس السادس.</div>
-      <div>• <b>علي</b> و<b>أحمد</b> حصصهم متصلة بدون فراغ، مع احترام أيام التفريغ ومنع التضارب.</div>
+      <span class="ok">✔ تم التوزيع والتدقيق (${placed}/${totalSlots} خانة):</span>
+      <div style="margin-top:4px;">• ممنوع تكرار المادة في نفس اليوم لنفس الشعبة.</div>
+      <div>• كل مدرس في مادته وشعبته وأيامه الصحيحة دون تضارب، وحصص علي وأحمد متصلة بلا فراغ.</div>
+      <div>• الدرس السادس منوّع ومتوزع بين مواد مختلفة دون حصره بمادة واحدة.</div>
       <div style="margin-top:6px;">${linesSummaryHtml}</div>
       ${classBreakdown ? `<div style="margin-top:6px;">إجمالي كل شعبة: ${classBreakdown}</div>` : ''}
     `;
