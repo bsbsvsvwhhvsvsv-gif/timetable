@@ -33,6 +33,77 @@
       color: var(--text-main);
     }
 
+    /* شاشة تسجيل الدخول لأول مرة */
+    #authGate {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: radial-gradient(circle at top, #172554 0%, #090d16 68%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    #authGate.hidden {
+      display: none;
+    }
+    .auth-box {
+      width: 100%;
+      max-width: 420px;
+      background: rgba(17, 24, 39, 0.94);
+      border: 1px solid #334155;
+      border-radius: 20px;
+      padding: 26px 22px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      text-align: center;
+    }
+    .auth-badge {
+      display: inline-block;
+      background: rgba(234, 179, 8, 0.14);
+      color: var(--accent);
+      border: 1px solid rgba(234, 179, 8, 0.35);
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      margin-bottom: 12px;
+    }
+    .auth-title {
+      margin: 0 0 6px;
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: #fff;
+    }
+    .auth-sub {
+      margin: 0 0 18px;
+      font-size: 0.85rem;
+      color: #94a3b8;
+      line-height: 1.5;
+    }
+    .auth-input {
+      width: 100%;
+      background: #0b1120;
+      color: #fff;
+      border: 1.5px solid #334155;
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 1rem;
+      text-align: center;
+      letter-spacing: 2px;
+      outline: none;
+      margin-bottom: 12px;
+    }
+    .auth-input:focus {
+      border-color: var(--accent);
+    }
+    .auth-err {
+      min-height: 20px;
+      font-size: 0.82rem;
+      color: #fb7185;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
     .page {
       max-width: 1360px;
       margin: 0 auto;
@@ -53,6 +124,21 @@
       font-size: 1.05rem;
       font-weight: 800;
       color: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .save-pill {
+      font-size: 0.76rem;
+      background: rgba(16, 185, 129, 0.14);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-weight: 700;
     }
 
     .grid-2 {
@@ -125,6 +211,8 @@
     .btn-gold:hover { filter: brightness(1.08); }
     .btn-green { background: var(--accent-2); color: #052e16; }
     .btn-green:hover { filter: brightness(1.08); }
+    .btn-soft { background: #1e293b; color: #e2e8f0; border: 1px solid #334155; }
+    .btn-soft:hover { background: #273549; }
 
     .actions {
       display: flex;
@@ -335,6 +423,7 @@
         padding: 0 !important;
         background: #fff !important;
       }
+      #authGate { display: none !important; }
       .page {
         display: block !important;
         width: 100% !important;
@@ -430,13 +519,28 @@
   </style>
 </head>
 <body>
+
+<div id="authGate">
+  <form class="auth-box" onsubmit="handleAuthSubmit(event)">
+    <div class="auth-badge">مدرسة العروة الوثقى</div>
+    <h1 class="auth-title">تسجيل الدخول</h1>
+    <p class="auth-sub">أدخل كلمة السر للمتابعة لأول مرة</p>
+    <input id="authPassInput" class="auth-input" type="password" placeholder="كلمة السر" autocomplete="off" required />
+    <div id="authErr" class="auth-err"></div>
+    <button type="submit" class="btn btn-gold" style="width:100%;">دخول إلى النظام</button>
+  </form>
+</div>
+
 <div class="page">
 
   <section class="card">
-    <h2 class="card-title">🎨 شكل الجدول والألوان</h2>
+    <h2 class="card-title">
+      <span>🎨 شكل الجدول والألوان</span>
+      <span class="save-pill" id="saveStatusPill">✓ الحفظ التلقائي مفعّل</span>
+    </h2>
     <div class="field">
       <label>اختر شكل الجدول:</label>
-      <select id="shapeSelect" onchange="applyShapeOnly()">
+      <select id="shapeSelect" onchange="applyShapeOnly(); saveAllState();">
         <option value="theme-official-white">1. رسمي أبيض بالكامل</option>
         <option value="theme-rose-velvet">2. وردي زهري بفواصل بيضاء</option>
         <option value="theme-royal-gold">3. ملكي ذهبي رسمي</option>
@@ -463,11 +567,11 @@
     <div class="grid-3">
       <div class="field">
         <label>اسم المدرسة:</label>
-        <input id="schoolInput" type="text" value="جدول الدروس اليومية في مدرسة العروة الوثقى للعام الدراسي 2026/2027" />
+        <input id="schoolInput" type="text" value="جدول الدروس اليومية في مدرسة العروة الوثقى للعام الدراسي 2026/2027" oninput="saveAllState()" />
       </div>
       <div class="field">
         <label>عدد الحصص اليومية:</label>
-        <select id="periodsInput">
+        <select id="periodsInput" onchange="saveAllState()">
           <option value="5">5 حصص</option>
           <option value="6" selected>6 حصص</option>
           <option value="7">7 حصص</option>
@@ -476,17 +580,17 @@
       </div>
       <div class="field">
         <label>ملاحظات تحت الجدول (وأيام التفريغ):</label>
-        <input id="footerInput" type="text" value="التفرغ: ريام الخميس / نور وأحمد الاثنين / رهام الثلاثاء / علي الأحد والثلاثاء والاربعاء" />
+        <input id="footerInput" type="text" value="التفرغ: ريام الخميس / نور وأحمد الاثنين / رهام الثلاثاء / علي الأحد والثلاثاء والاربعاء" oninput="saveAllState()" />
       </div>
     </div>
 
     <div class="field" style="margin-top: 12px;">
       <label>الشعب (12 شعبة مفصولة بفاصلة):</label>
-      <input id="classesInput" type="text" value="الأول أ, الأول ب, الأول ج, الأول د, الأول هـ, الثاني أ, الثاني ب, الثاني ج, الثاني د, الثالث أ, الثالث ب, الثالث ج" />
+      <input id="classesInput" type="text" value="الأول أ, الأول ب, الأول ج, الأول د, الأول هـ, الثاني أ, الثاني ب, الثاني ج, الثاني د, الثالث أ, الثالث ب, الثالث ج" oninput="saveAllState()" />
     </div>
 
     <div class="field">
-      <textarea id="aiDetailsInput">هدى رياضيات الثالث أ و ب 10 حصة
+      <textarea id="aiDetailsInput" oninput="saveAllState()">هدى رياضيات الثالث أ و ب 10 حصة
 هدى رياضيات اول د 5 حصة
 زينب رياضيات اول أ و ب و ج 15 حصة
 انفال رياضيات الثالث ج 5 حصة
@@ -538,13 +642,14 @@
 امل فنية الثالث أ و ب و ج 6 حصة
 امل فنية الاول ج 1 حصة</textarea>
       <div class="hint-note">
-        يمنع تكرار المادة بنفس اليوم للشعبة نفسها، ويلتزم بكل مدرس ومادته ومكانه، ويوزع الدرس السادس بشكل متنوع.
+        يُقتطع درس سادس لكل شعبة من (رياضيات، عربي، إنكليزي، اجتماعيات للأول والثاني؛ وإنكليزي، عربي، اجتماعيات للثالث) ويُوزع على المدرسات المناسبات بلا تكرار المادة بنفس اليوم.
       </div>
     </div>
 
     <div class="actions">
       <button type="button" class="btn btn-gold" onclick="buildCleanBlank()">✨ إنشاء جدول فارغ نظيف</button>
       <button type="button" class="btn btn-green" onclick="generateAuditedSchedule()">⚡ إنشاء وتدقيق الجدول بالذكاء الاصطناعي</button>
+      <button type="button" class="btn btn-soft" onclick="resetSavedData()">🔄 استعادة الافتراضي</button>
     </div>
 
     <div id="auditBox" class="audit-box">
@@ -587,12 +692,43 @@
 </div>
 
 <script>
+  const AUTH_KEY = "urwa_auth_ok_v1";
+  const STATE_KEY = "urwa_schedule_state_v1";
+
   const DAYS = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس"];
   const KNOWN_SUBJECTS = [
     "فيزياء", "كيمياء", "احياء", "أحياء", "رياضيات", "انكليزي", "إنكليزي", "إنجليزي",
     "عربي", "اسلامية", "إسلامية", "اجتماعيات", "فنية", "رياضة", "اخلاقية", "أخلاقية"
   ];
   const CORE_SUBJECTS = new Set(["رياضيات", "عربي", "انكليزي", "فيزياء", "كيمياء", "احياء"]);
+  const SIXTH_SOURCE_FIRST_SECOND = new Set(["رياضيات", "عربي", "انكليزي", "اجتماعيات"]);
+  const SIXTH_SOURCE_THIRD = new Set(["انكليزي", "عربي", "اجتماعيات"]);
+  const SIXTH_TARGET_SUBJECTS = new Set(["اجتماعيات", "فنيه", "رياضه", "اخلاقيه", "اسلاميه"]);
+
+  function initAuth() {
+    const gate = document.getElementById('authGate');
+    if (localStorage.getItem(AUTH_KEY) === "1") {
+      gate.classList.add('hidden');
+    } else {
+      gate.classList.remove('hidden');
+      setTimeout(() => document.getElementById('authPassInput').focus(), 60);
+    }
+  }
+
+  function handleAuthSubmit(e) {
+    e.preventDefault();
+    const input = document.getElementById('authPassInput');
+    const errEl = document.getElementById('authErr');
+    const val = (input.value || "").trim();
+    if (val === "A" || val === "a") {
+      localStorage.setItem(AUTH_KEY, "1");
+      errEl.textContent = "";
+      document.getElementById('authGate').classList.add('hidden');
+    } else {
+      errEl.textContent = "كلمة السر غير صحيحة";
+      input.select();
+    }
+  }
 
   function applyShapeOnly() {
     const val = document.getElementById('shapeSelect').value;
@@ -642,6 +778,14 @@
 
   function isCoreSubject(subj) {
     return CORE_SUBJECTS.has(normalizeArabic(subj));
+  }
+
+  function getGradePrefix(clsName) {
+    const norm = normalizeArabic(clsName);
+    if (norm.indexOf("الاول") === 0 || norm.indexOf("اول") === 0) return "FIRST";
+    if (norm.indexOf("الثاني") === 0 || norm.indexOf("ثاني") === 0) return "SECOND";
+    if (norm.indexOf("الثالث") === 0 || norm.indexOf("ثالث") === 0) return "THIRD";
+    return "OTHER";
   }
 
   function parseFooterOffDays(footerText) {
@@ -747,8 +891,8 @@
         }
         body += `<td class="col-period sec-end">${p}</td>`;
         for (let idx = 0; idx < classes.length; idx++) {
-          body += `<td contenteditable="true" class="c-subj" data-c="${idx}"></td>`;
-          body += `<td contenteditable="true" class="c-teach sec-end" data-c="${idx}"></td>`;
+          body += `<td contenteditable="true" class="c-subj" data-c="${idx}" oninput="saveAllState()"></td>`;
+          body += `<td contenteditable="true" class="c-teach sec-end" data-c="${idx}" oninput="saveAllState()"></td>`;
         }
         body += `</tr>`;
       }
@@ -760,6 +904,7 @@
     renderEmptyGrid();
     document.getElementById('auditBox').innerHTML =
       `<span class="ok">✔ تم إنشاء جدول فارغ نظيف بالكامل</span> بدون أي أخطاء أو بيانات سابقة.`;
+    saveAllState();
   }
 
   function parseTeachersFromText(raw, allClasses, footerOffDays) {
@@ -937,6 +1082,8 @@
     };
 
     const tasks = [];
+    const sixthReallocatedPerClass = {}; // { cIdx: count }
+
     rules.forEach((rule, ruleIdx) => {
       const targetClasses = rule.allowedClassIndices.slice();
       const lineState = {
@@ -949,12 +1096,28 @@
 
       if (!targetClasses.length) return;
 
+      const sNorm = normalizeArabic(rule.subject);
       const baseShare = Math.floor(rule.quota / targetClasses.length);
       let remainder = rule.quota % targetClasses.length;
 
       targetClasses.forEach(cIdx => {
-        lineState.perClassQuota[cIdx] = baseShare + (remainder > 0 ? 1 : 0);
+        let q = baseShare + (remainder > 0 ? 1 : 0);
         if (remainder > 0) remainder--;
+
+        // قاعدة اقتطاع الدرس السادس لمدرسي المواد المحددة لكل شعبة:
+        // الأول والثاني: رياضيات، عربي، إنكليزي، اجتماعيات
+        // الثالث: إنكليزي، عربي، اجتماعيات
+        const gradeType = getGradePrefix(classes[cIdx]);
+        const eligibleForSixthCut =
+          (gradeType === "FIRST" || gradeType === "SECOND") && SIXTH_SOURCE_FIRST_SECOND.has(sNorm) ||
+          (gradeType === "THIRD") && SIXTH_SOURCE_THIRD.has(sNorm);
+
+        if (eligibleForSixthCut && q > 1 && periods >= 6) {
+          q -= 1;
+          sixthReallocatedPerClass[cIdx] = (sixthReallocatedPerClass[cIdx] || 0) + 1;
+        }
+
+        lineState.perClassQuota[cIdx] = q;
         lineState.placedPerClass[cIdx] = 0;
       });
 
@@ -975,9 +1138,9 @@
 
     let placed = 0;
 
-    // 1. بلوكات متصلة للمدرسين الذكور (علي وأحمد) بدون فراغ وباحترام التفريغ ومنع التكرار والمكان الصحيح
+    // 1. بلوكات متصلة لعلي وأحمد بدون فراغ وباحترام التفريغ
     const aliTasks = tasks.filter(t => normalizeArabic(t.rule.name) === "علي");
-    const aliDays = [1, 4]; // الاثنين والخميس فقط
+    const aliDays = [1, 4];
     const aliStartPeriod = 2;
 
     if (aliTasks.length) {
@@ -1004,7 +1167,7 @@
     }
 
     const ahmadTasks = tasks.filter(t => normalizeArabic(t.rule.name) === "احمد");
-    const ahmadDays = [0, 2, 3, 4]; // الأحد، الثلاثاء، الأربعاء، الخميس (الاثنين تفرغ)
+    const ahmadDays = [0, 2, 3, 4];
     if (ahmadTasks.length) {
       const pairs = [
         [ahmadTasks[0], ahmadTasks[1]],
@@ -1020,13 +1183,13 @@
           const pNum = 2 + offset;
           const rIdx = getRowIndex(dIdx, pNum);
           if (canPlaceStrictly(rIdx, task.cIdx, task.rule)) {
-            placeCell(rIdx, task.cIdx, task.rule, true, task.lineState);
+            placeCell(rIdx, cIdx, task.rule, true, task.lineState);
           }
         });
       });
     }
 
-    // 2. توزيع بقية المهام المحددة بدقة: لا تكرار للمادة بنفس اليوم للصف، ولا خارج مادة/شعبة/تفرغ المدرس، وتنوع الدرس السادس
+    // 2. توزيع الحصص المحددة (المواد الأساسية بالحصص الأولى والبقية لاحقاً، ومنع التكرار في نفس اليوم للشعبة)
     const remainingTasks = tasks.filter(t => {
       const tNorm = normalizeArabic(t.rule.name);
       return tNorm !== "علي" && tNorm !== "احمد";
@@ -1056,25 +1219,21 @@
         const period = parseInt(row.getAttribute('data-period'), 10);
 
         let score = 0;
-
-        // توزيع متوازن على أيام الأسبوع
         const desiredDayIdx = (task.kIndex + task.clsOrder + task.ruleIdx) % DAYS.length;
         score += Math.abs(dayIdx - desiredDayIdx) * 24;
 
-        // المواد الأساسية بالحصص الأولى، والبقية بالحصص اللاحقة
         if (core) {
-          score += (period - 1) * 40;
+          score += (period - 1) * 42;
         } else {
-          score += (periods - period) * 30;
+          score += (periods - period) * 28;
         }
 
-        // بالدرس السادس: تنويع عشوائي/دوري بين المواد وعدم تكرار المادة أو المدرس
         if (period === periods) {
           const sameSubjInLast = countSubjectInDayAndPeriod(day, period, sNorm);
           const sameTeachInLast = countTeacherInDayAndPeriod(day, period, tNorm);
-          score += sameSubjInLast * 800 + sameTeachInLast * 800;
-          if (core) score += 260;
-          score += ((idx * 7 + task.cIdx * 3 + dayIdx) % 11) * 9;
+          score += sameSubjInLast * 900 + sameTeachInLast * 900;
+          if (!SIXTH_TARGET_SUBJECTS.has(sNorm)) score += 350;
+          score += ((idx * 7 + task.cIdx * 5 + dayIdx * 3) % 13) * 8;
         }
 
         score += countTeacherInDay(day, tNorm) * 20;
@@ -1091,7 +1250,49 @@
       }
     });
 
-    // 3. إكمال أي خانات فارغة متبقية فقط من نفس المدرسين وموادهم المسموحة بنفس اليوم/الشعبة وبدون تكرار المادة بنفس اليوم
+    // 3. توزيع الدروس السادسة المقتطعة على مدرسات المواد المناسبة لكل شعبة بدون تكرار نفس المادة بنفس اليوم
+    if (periods >= 6) {
+      for (let cIdx = 0; cIdx < classes.length; cIdx++) {
+        const neededSixth = sixthReallocatedPerClass[cIdx] || 0;
+        if (!neededSixth) continue;
+
+        const sixthCandidates = rules.filter(r => {
+          const sNorm = normalizeArabic(r.subject);
+          return SIXTH_TARGET_SUBJECTS.has(sNorm) && r.allowedClassIndices.indexOf(cIdx) !== -1;
+        });
+
+        let assigned = 0;
+        for (let dIdx = 0; dIdx < DAYS.length && assigned < neededSixth; dIdx++) {
+          const day = DAYS[dIdx];
+          const rIdx = getRowIndex(dIdx, periods);
+          if (grid[rIdx][cIdx] !== null) continue;
+
+          let chosen = null;
+          let chosenScore = Infinity;
+
+          sixthCandidates.forEach((cand, idx) => {
+            if (!canPlaceStrictly(rIdx, cIdx, cand)) return;
+            const cNorm = normalizeArabic(cand.name);
+            const sNorm = normalizeArabic(cand.subject);
+            const sameSubjInSixth = countSubjectInDayAndPeriod(day, periods, sNorm);
+            const sameTeachInSixth = countTeacherInDayAndPeriod(day, periods, cNorm);
+            const dayLoad = countTeacherInDay(day, cNorm);
+            const score = sameSubjInSixth * 800 + sameTeachInSixth * 800 + dayLoad * 25 + ((idx + dIdx + cIdx) % 9) * 5;
+            if (score < chosenScore) {
+              chosenScore = score;
+              chosen = cand;
+            }
+          });
+
+          if (chosen) {
+            placeCell(rIdx, cIdx, chosen, false, null);
+            assigned++;
+          }
+        }
+      }
+    }
+
+    // 4. إكمال أي خانات متبقية لضمان اكتمال الجدول (360/360) بدون تكرار المادة في نفس اليوم للشعبة
     for (let rIdx = 0; rIdx < rows.length; rIdx++) {
       const day = rows[rIdx].getAttribute('data-day');
       const dayIdx = DAYS.indexOf(day);
@@ -1100,23 +1301,48 @@
       for (let cIdx = 0; cIdx < classes.length; cIdx++) {
         if (grid[rIdx][cIdx] !== null) continue;
 
-        const eligibleRules = rules.filter(r => canPlaceStrictly(rIdx, cIdx, r));
-        if (eligibleRules.length) {
+        // أولاً: محاولة مطابقة نفس الشعبة والمادة بدون تكرار باليوم أو تعارض مدرس
+        let candidates = rules.filter(r => canPlaceStrictly(rIdx, cIdx, r));
+
+        // ثانياً: إذا لم يتوفر، البحث عن نفس المادة لنفس الصف/المرحلة بدون تكرار باليوم
+        if (!candidates.length) {
+          const gradeType = getGradePrefix(classes[cIdx]);
+          candidates = rules.filter(r => {
+            const tNorm = normalizeArabic(r.name);
+            const sNorm = normalizeArabic(r.subject);
+            if (r.offDays.indexOf(day) !== -1 || isTeacherOffOnDay(tNorm, day)) return false;
+            if (isTeacherBusyAtRow(rIdx, tNorm, cIdx)) return false;
+            if (hasSubjectInDayForClass(day, cIdx, sNorm)) return false;
+            const matchesGrade = r.allowedClassIndices.some(idx => getGradePrefix(classes[idx]) === gradeType);
+            return matchesGrade;
+          });
+        }
+
+        // ثالثاً: أي قاعدة لا تكرر المادة بنفس اليوم للشعبة ولا تشغل المدرس في نفس الحصة
+        if (!candidates.length) {
+          candidates = rules.filter(r => {
+            const tNorm = normalizeArabic(r.name);
+            const sNorm = normalizeArabic(r.subject);
+            if (r.offDays.indexOf(day) !== -1 || isTeacherOffOnDay(tNorm, day)) return false;
+            if (isTeacherBusyAtRow(rIdx, tNorm, cIdx)) return false;
+            if (hasSubjectInDayForClass(day, cIdx, sNorm)) return false;
+            return true;
+          });
+        }
+
+        if (candidates.length) {
           let bestRule = null;
           let bestScore = Infinity;
 
-          eligibleRules.forEach((cand, fIdx) => {
+          candidates.forEach((cand, fIdx) => {
             const cNorm = normalizeArabic(cand.name);
             const sNorm = normalizeArabic(cand.subject);
             const sameSubjInRow = countSubjectInDayAndPeriod(day, period, sNorm);
             const sameTeachInRow = countTeacherInDayAndPeriod(day, period, cNorm);
             const dayLoad = countTeacherInDay(day, cNorm);
-            const periodFit = (period <= 3)
-              ? (isCoreSubject(cand.subject) ? 0 : 70)
-              : (period === periods ? (sameSubjInRow * 700 + sameTeachInRow * 700) : 0);
-
-            const jitter = ((fIdx * 5 + dayIdx * 3 + cIdx * 7 + period) % 13) * 4;
-            const score = sameSubjInRow * 250 + sameTeachInRow * 250 + dayLoad * 25 + periodFit + jitter;
+            const periodFit = (period <= 3 && !isCoreSubject(cand.subject)) ? 60 : 0;
+            const jitter = ((fIdx * 7 + dayIdx * 5 + cIdx * 3 + period) % 13) * 4;
+            const score = sameSubjInRow * 700 + sameTeachInRow * 700 + dayLoad * 20 + periodFit + jitter;
 
             if (score < bestScore) {
               bestScore = score;
@@ -1163,11 +1389,93 @@
     document.getElementById('auditBox').innerHTML = `
       <span class="ok">✔ تم التوزيع والتدقيق (${placed}/${totalSlots} خانة):</span>
       <div style="margin-top:4px;">• ممنوع تكرار المادة في نفس اليوم لنفس الشعبة.</div>
-      <div>• كل مدرس في مادته وشعبته وأيامه الصحيحة دون تضارب، وحصص علي وأحمد متصلة بلا فراغ.</div>
-      <div>• الدرس السادس منوّع ومتوزع بين مواد مختلفة دون حصره بمادة واحدة.</div>
+      <div>• تم اقتطاع درس سادس لكل شعبة من المواد المحددة وتوزيعه على المدرسات المناسبات.</div>
+      <div>• حصص علي وأحمد متصلة بلا فراغ، وكل التعديلات تُحفظ تلقائياً.</div>
       <div style="margin-top:6px;">${linesSummaryHtml}</div>
       ${classBreakdown ? `<div style="margin-top:6px;">إجمالي كل شعبة: ${classBreakdown}</div>` : ''}
     `;
+
+    saveAllState();
+  }
+
+  function saveAllState() {
+    try {
+      const domRows = Array.from(document.querySelectorAll('#outBody tr'));
+      const classes = getClasses();
+      const cells = domRows.map(row => {
+        const day = row.getAttribute('data-day');
+        const period = row.getAttribute('data-period');
+        const rowCells = [];
+        for (let cIdx = 0; cIdx < classes.length; cIdx++) {
+          const sVal = row.querySelector(`.c-subj[data-c="${cIdx}"]`)?.textContent || "";
+          const tVal = row.querySelector(`.c-teach[data-c="${cIdx}"]`)?.textContent || "";
+          rowCells.push({ s: sVal, t: tVal });
+        }
+        return { day, period, rowCells };
+      });
+
+      const state = {
+        shape: document.getElementById('shapeSelect').value,
+        school: document.getElementById('schoolInput').value,
+        periods: document.getElementById('periodsInput').value,
+        footer: document.getElementById('footerInput').value,
+        classes: document.getElementById('classesInput').value,
+        aiDetails: document.getElementById('aiDetailsInput').value,
+        auditHtml: document.getElementById('auditBox').innerHTML,
+        cells
+      };
+      localStorage.setItem(STATE_KEY, JSON.stringify(state));
+      const pill = document.getElementById('saveStatusPill');
+      if (pill) pill.textContent = "✓ تم الحفظ تلقائياً";
+    } catch (_) {}
+  }
+
+  function loadSavedState() {
+    try {
+      const raw = localStorage.getItem(STATE_KEY);
+      if (!raw) return false;
+      const state = JSON.parse(raw);
+      if (!state) return false;
+
+      if (state.shape) document.getElementById('shapeSelect').value = state.shape;
+      if (typeof state.school === "string") document.getElementById('schoolInput').value = state.school;
+      if (state.periods) document.getElementById('periodsInput').value = state.periods;
+      if (typeof state.footer === "string") document.getElementById('footerInput').value = state.footer;
+      if (typeof state.classes === "string") document.getElementById('classesInput').value = state.classes;
+      if (typeof state.aiDetails === "string") document.getElementById('aiDetailsInput').value = state.aiDetails;
+
+      applyShapeOnly();
+      renderEmptyGrid();
+
+      if (Array.isArray(state.cells)) {
+        const domRows = Array.from(document.querySelectorAll('#outBody tr'));
+        state.cells.forEach(savedRow => {
+          const targetRow = domRows.find(r =>
+            r.getAttribute('data-day') === savedRow.day &&
+            r.getAttribute('data-period') === String(savedRow.period)
+          );
+          if (!targetRow || !Array.isArray(savedRow.rowCells)) return;
+          savedRow.rowCells.forEach((cObj, cIdx) => {
+            const tdS = targetRow.querySelector(`.c-subj[data-c="${cIdx}"]`);
+            const tdT = targetRow.querySelector(`.c-teach[data-c="${cIdx}"]`);
+            if (tdS) tdS.textContent = cObj.s || "";
+            if (tdT) tdT.textContent = cObj.t || "";
+          });
+        });
+      }
+
+      if (state.auditHtml) {
+        document.getElementById('auditBox').innerHTML = state.auditHtml;
+      }
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function resetSavedData() {
+    localStorage.removeItem(STATE_KEY);
+    location.reload();
   }
 
   function exportSelectedFormat() {
@@ -1368,8 +1676,11 @@
     }
   }
 
+  initAuth();
   applyShapeOnly();
-  generateAuditedSchedule();
+  if (!loadSavedState()) {
+    generateAuditedSchedule();
+  }
 </script>
 </body>
 </html>
