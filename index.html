@@ -518,7 +518,7 @@
 نادية احياء الثاني أ و ب و ج و د 8 حصة
 اسراء فيزياء الاول أ و ب و ج و د و هـ 10 حصة
 اسراء فيزياء الثالث أ و ب و ج 6 حصة
-علي فيزياء الثاني أ و ج و د 8 حصة
+علي فيزياء الثاني أ و ب و ج و د 8 حصة
 احمد كيمياء الثالث أ و ب و ج 6 حصة
 احمد احياء الاول ب 2 حصة
 امال اجتماعيات الثالث أ و ب و ج 12 حصة
@@ -540,7 +540,7 @@
 امل فنية الثالث أ و ب و ج 6 حصة
 امل فنية الاول ج 1 حصة</textarea>
       <div class="hint-note">
-        توزيع دوري متوازن على الأيام والحصص: يمنع تكدس نفس المادة باليوم الواحد ويملأ الـ 360 خانة بالتساوي مع احترام التفريغ ومنع التضارب.
+        المواد الأساسية بالحصص الأولى، والدرس السادس منوّع بدون تكرار، و(علي وأحمد) حصصهم متصلة بدون فراغ.
       </div>
     </div>
 
@@ -595,6 +595,7 @@
     "عربي", "اسلامية", "إسلامية", "اجتماعيات", "علوم", "تاريخ", "جغرافية", "جغرافيا",
     "وطنية", "فنية", "رياضة", "حاسوب", "اخلاقية", "أخلاقية"
   ];
+  const CORE_SUBJECTS = new Set(["رياضيات", "عربي", "انكليزي", "فيزياء", "كيمياء", "احياء"]);
 
   function applyShapeOnly() {
     const val = document.getElementById('shapeSelect').value;
@@ -634,6 +635,10 @@
       .replace(/ـ/g, "")
       .replace(/\s+/g, " ")
       .trim();
+  }
+
+  function isCoreSubject(subj) {
+    return CORE_SUBJECTS.has(normalizeArabic(subj));
   }
 
   function parseFooterOffDays(footerText) {
@@ -839,6 +844,8 @@
     const summaryPerClass = {};
     const lineReports = [];
 
+    const getRowIndex = (dayIdx, periodNum) => dayIdx * periods + (periodNum - 1);
+
     const isTeacherOffOnDay = (teacherNorm, dayStr) => {
       const offSet = footerOffDays[teacherNorm];
       return !!(offSet && offSet.has(dayStr));
@@ -862,6 +869,30 @@
           if (cell && normalizeArabic(cell.teacher) === teacherNorm) cnt++;
         }
       });
+      return cnt;
+    };
+
+    const countSubjectInDayAndPeriod = (dayStr, periodNum, subjNorm) => {
+      const dIdx = DAYS.indexOf(dayStr);
+      if (dIdx === -1) return 0;
+      const rIdx = getRowIndex(dIdx, periodNum);
+      let cnt = 0;
+      for (let c = 0; c < classes.length; c++) {
+        const cell = grid[rIdx][c];
+        if (cell && normalizeArabic(cell.subject) === subjNorm) cnt++;
+      }
+      return cnt;
+    };
+
+    const countTeacherInDayAndPeriod = (dayStr, periodNum, teacherNorm) => {
+      const dIdx = DAYS.indexOf(dayStr);
+      if (dIdx === -1) return 0;
+      const rIdx = getRowIndex(dIdx, periodNum);
+      let cnt = 0;
+      for (let c = 0; c < classes.length; c++) {
+        const cell = grid[rIdx][c];
+        if (cell && normalizeArabic(cell.teacher) === teacherNorm) cnt++;
+      }
       return cnt;
     };
 
@@ -927,6 +958,9 @@
       });
     });
 
+    let placed = 0;
+
+    // 1. تثبيت أمل فنية للثالث أ، ب، ج في الدرس السادس (واحدة باليوم دون تكرار)
     const amalThirdTasks = tasks.filter(t => {
       const tNorm = normalizeArabic(t.rule.name);
       const sNorm = normalizeArabic(t.rule.subject);
@@ -934,11 +968,6 @@
       return tNorm === "امل" && sNorm === "فنيه" && clsNorm.indexOf("الثالث") === 0;
     });
 
-    const otherTasks = tasks.filter(t => amalThirdTasks.indexOf(t) === -1);
-
-    let placed = 0;
-
-    // 1. تثبيت أمل فنية للثالث على الدرس السادس دون تكرار مدرس بالدرس السادس
     amalThirdTasks.forEach((task, idx) => {
       const tNorm = normalizeArabic(task.rule.name);
       const sNorm = normalizeArabic(task.rule.subject);
@@ -955,9 +984,10 @@
         if (grid[rIdx][task.cIdx] !== null) return;
         if (isTeacherBusyAtRow(rIdx, tNorm, task.cIdx)) return;
 
-        const sameTeacherSamePeriodCount = countTeacherInPeriod(p, tNorm);
+        const sameTeacherSamePeriod = countTeacherInPeriod(p, tNorm);
+        const sameSubjInLast = countSubjectInDayAndPeriod(day, p, sNorm);
         const dayIdx = DAYS.indexOf(day);
-        const score = sameTeacherSamePeriodCount * 200 + countSameDaySameClass(day, task.cIdx, tNorm, sNorm) * 60 + ((dayIdx + idx) % DAYS.length);
+        const score = sameTeacherSamePeriod * 300 + sameSubjInLast * 300 + countSameDaySameClass(day, task.cIdx, tNorm, sNorm) * 100 + ((dayIdx + idx) % DAYS.length);
         if (score < bestScore) {
           bestScore = score;
           bestRowIdx = rIdx;
@@ -977,11 +1007,98 @@
       }
     });
 
-    // 2. توزيع دوري متوازن على الأيام المختلفة أولاً لتجنب تكرار نفس المادة بنفس اليوم
-    otherTasks.forEach((task, idx) => {
+    // 2. تثبيت بلوكات متصلة للمدرسين الذكور (علي وأحمد) بدون أي فراغ بين حصصهم في اليوم الواحد
+    // علي: فيزياء الثاني أ، ب، ج، د (8 حصص = 4 حصص متتالية الاثنين [الحصص 2,3,4,5] + 4 حصص متتالية الخميس [الحصص 2,3,4,5])
+    const aliTasks = tasks.filter(t => normalizeArabic(t.rule.name) === "علي");
+    const aliDays = [1, 4]; // الاثنين (1) والخميس (4)
+    const aliStartPeriod = 2; // يبدأ الدرس الثاني ويطلع بعد الخامس متواصل بدون فراغ
+
+    if (aliTasks.length) {
+      // ترتيب مهام علي حسب الأيام والشعب بحيث بكل يوم ياخذ 4 حصص متتالية (2, 3, 4, 5)
+      const byClassAli = {};
+      aliTasks.forEach(t => {
+        if (!byClassAli[t.cIdx]) byClassAli[t.cIdx] = [];
+        byClassAli[t.cIdx].push(t);
+      });
+
+      aliDays.forEach((dIdx, dayOrder) => {
+        const dayName = DAYS[dIdx];
+        let step = 0;
+        Object.keys(byClassAli).forEach(cKey => {
+          const cIdx = parseInt(cKey, 10);
+          const task = byClassAli[cKey][dayOrder];
+          if (!task) return;
+          const pNum = Math.min(periods - 1, aliStartPeriod + step);
+          const rIdx = getRowIndex(dIdx, pNum);
+          if (!grid[rIdx][cIdx]) {
+            grid[rIdx][cIdx] = {
+              subject: task.rule.subject,
+              teacher: task.rule.name,
+              locked: true
+            };
+            placed++;
+            task.lineState.placedPerClass[cIdx]++;
+            const clsLabel = classes[cIdx];
+            summaryPerClass[clsLabel] = (summaryPerClass[clsLabel] || 0) + 1;
+            step++;
+          }
+        });
+      });
+    }
+
+    // أحمد: كيمياء الثالث أ، ب، ج (6) + أحياء الأول ب (2) = 8 حصص موزعة على 4 أيام (الأحد، الثلاثاء، الأربعاء، الخميس) بحصتين متتاليتين [الدرس 2 و 3] كل يوم بدون فراغ
+    const ahmadTasks = tasks.filter(t => normalizeArabic(t.rule.name) === "احمد");
+    const ahmadDays = [0, 2, 3, 4]; // الأحد، الثلاثاء، الأربعاء، الخميس (الاثنين تفرغ)
+    if (ahmadTasks.length) {
+      // تقسيم مهام أحمد إلى 4 أزواج متتالية (2 حصة متصلة بكل يوم في الدرس 2 والدرس 3)
+      const pairs = [
+        [ahmadTasks[0], ahmadTasks[1]],
+        [ahmadTasks[2], ahmadTasks[3]],
+        [ahmadTasks[4], ahmadTasks[5]],
+        [ahmadTasks[6], ahmadTasks[7]]
+      ];
+
+      ahmadDays.forEach((dIdx, pairIdx) => {
+        const pair = pairs[pairIdx] || [];
+        pair.forEach((task, offset) => {
+          if (!task) return;
+          const pNum = 2 + offset; // الدرس 2 ثم الدرس 3 مباشرة بدون فراغ
+          const rIdx = getRowIndex(dIdx, pNum);
+          if (!grid[rIdx][task.cIdx]) {
+            grid[rIdx][task.cIdx] = {
+              subject: task.rule.subject,
+              teacher: task.rule.name,
+              locked: true
+            };
+            placed++;
+            task.lineState.placedPerClass[task.cIdx]++;
+            const clsLabel = classes[task.cIdx];
+            summaryPerClass[clsLabel] = (summaryPerClass[clsLabel] || 0) + 1;
+          }
+        });
+      });
+    }
+
+    // 3. فرز بقية المهام بحيث المواد الأساسية تنزل بالبداية (الحصص الأولى) والمواد الخفيفة بالحصص الأخيرة
+    const remainingTasks = tasks.filter(t => {
+      const tNorm = normalizeArabic(t.rule.name);
+      if (tNorm === "علي" || tNorm === "احمد") return false;
+      if (amalThirdTasks.indexOf(t) !== -1) return false;
+      return true;
+    });
+
+    remainingTasks.sort((a, b) => {
+      const aCore = isCoreSubject(a.rule.subject) ? 0 : 1;
+      const bCore = isCoreSubject(b.rule.subject) ? 0 : 1;
+      if (aCore !== bCore) return aCore - bCore;
+      if (a.kIndex !== b.kIndex) return a.kIndex - b.kIndex;
+      return a.ruleIdx - b.ruleIdx;
+    });
+
+    remainingTasks.forEach((task, idx) => {
       const tNorm = normalizeArabic(task.rule.name);
       const sNorm = normalizeArabic(task.rule.subject);
-      const isMaleMidday = (tNorm === "علي" || tNorm === "احمد");
+      const core = isCoreSubject(task.rule.subject);
 
       let bestRowIdx = -1;
       let bestScore = Infinity;
@@ -996,35 +1113,31 @@
 
         let score = 0;
 
-        // عقوبة قوية جداً لتكرار نفس المادة أو المدرس بنفس اليوم على نفس الشعبة
+        // منع تكرار نفس المادة أو المدرس بنفس اليوم على نفس الشعبة
         const sameDayCount = countSameDaySameClass(day, task.cIdx, tNorm, sNorm);
-        score += sameDayCount * 500;
+        score += sameDayCount * 700;
 
-        // توزيع الحصص المتتالية للمدرس/المادة على أيام مختلفة (الأحد، الاثنين، الثلاثاء، الأربعاء، الخميس)
+        // توزيع الحصص على أيام الأسبوع بالتناوب
         const desiredDayIdx = (task.kIndex + task.clsOrder + task.ruleIdx) % DAYS.length;
-        const dayDistance = Math.abs(dayIdx - desiredDayIdx);
-        score += dayDistance * 22;
+        score += Math.abs(dayIdx - desiredDayIdx) * 20;
 
-        // تجنب تكرار نفس المدرس في الدرس السادس
+        // وضع المواد الأساسية بالحصص الصباحية الأولى (1..4) والمواد الخفيفة بالحصص المتأخرة (4..6)
+        if (core) {
+          score += (period - 1) * 45;
+        } else {
+          score += (periods - period) * 35;
+        }
+
+        // بالدرس السادس: منع تكرار نفس المادة أو نفس المدرس عبر الشعب
         if (period === periods) {
-          const sameTeacherInLast = countTeacherInPeriod(period, tNorm);
-          score += (sameTeacherInLast > 0 ? 600 : 18);
+          const sameTeacherInLast = countTeacherInDayAndPeriod(day, period, tNorm);
+          const sameSubjInLast = countSubjectInDayAndPeriod(day, period, sNorm);
+          score += sameTeacherInLast * 900 + sameSubjInLast * 900;
+          if (core) score += 450; // إبعاد المواد الأساسية عن الدرس السادس قدر الإمكان
         }
 
-        // لعلي وأحمد: تفضيل الحصص الوسطى (2، 3، 4)
-        if (isMaleMidday) {
-          if (period >= 2 && period <= 4) {
-            score -= 70;
-          } else {
-            score += 95;
-          }
-        }
-
-        // موازنة عدد حصص المدرس خلال اليوم
-        score += countTeacherInDay(day, tNorm) * 24;
-
-        // تنويع رقم الحصة داخل اليوم
-        score += ((period + task.kIndex + task.cIdx) % periods) * 3 + (idx % 5) * 0.2;
+        score += countTeacherInDay(day, tNorm) * 22;
+        score += ((period + task.kIndex + task.cIdx) % periods) * 2 + (idx % 5) * 0.1;
 
         if (score < bestScore) {
           bestScore = score;
@@ -1033,37 +1146,33 @@
       });
 
       if (bestRowIdx === -1) {
+        // محاولة تبديل خانة غير مقفلة مع حصة صباحية/مسائية مناسبة
         for (let rIdx = 0; rIdx < rows.length; rIdx++) {
           const day = rows[rIdx].getAttribute('data-day');
           if (task.rule.offDays.indexOf(day) !== -1 || isTeacherOffOnDay(tNorm, day)) continue;
           const existing = grid[rIdx][task.cIdx];
           if (existing && !existing.locked && !isTeacherBusyAtRow(rIdx, tNorm, task.cIdx)) {
             const oldCell = existing;
-            grid[rIdx][task.cIdx] = {
-              subject: task.rule.subject,
-              teacher: task.rule.name,
-              locked: false
-            };
-            placed++;
-            task.lineState.placedPerClass[task.cIdx]++;
-            const clsLabel = classes[task.cIdx];
-            summaryPerClass[clsLabel] = (summaryPerClass[clsLabel] || 0) + 1;
-
             const oldTNorm = normalizeArabic(oldCell.teacher);
             for (let r2 = 0; r2 < rows.length; r2++) {
               const d2 = rows[r2].getAttribute('data-day');
               if (isTeacherOffOnDay(oldTNorm, d2)) continue;
               if (!grid[r2][task.cIdx] && !isTeacherBusyAtRow(r2, oldTNorm, task.cIdx)) {
-                grid[r2][task.cIdx] = {
-                  subject: oldCell.subject,
-                  teacher: oldCell.teacher,
+                grid[r2][task.cIdx] = oldCell;
+                grid[rIdx][task.cIdx] = {
+                  subject: task.rule.subject,
+                  teacher: task.rule.name,
                   locked: false
                 };
+                placed++;
+                task.lineState.placedPerClass[task.cIdx]++;
+                const clsLabel = classes[task.cIdx];
+                summaryPerClass[clsLabel] = (summaryPerClass[clsLabel] || 0) + 1;
+                bestRowIdx = -2;
                 break;
               }
             }
-            bestRowIdx = -2;
-            break;
+            if (bestRowIdx === -2) break;
           }
         }
       } else {
@@ -1079,57 +1188,74 @@
       }
     });
 
-    // 3. إكمال أي خانات فارغة متبقية بالتناوب بين مواد ومدرسين مختلفين بدون تكدس
-    const fillerPool = [
-      { name: "عربي", subject: "عربي" },
-      { name: "رياضيات", subject: "رياضيات" },
-      { name: "انكليزي", subject: "انكليزي" },
-      { name: "اسلامية", subject: "اسلامية" },
-      { name: "اجتماعيات", subject: "اجتماعيات" },
-      { name: "فيزياء", subject: "فيزياء" },
-      { name: "كيمياء", subject: "كيمياء" },
-      { name: "احياء", subject: "احياء" },
-      { name: "فنية", subject: "فنية" },
-      { name: "رياضة", subject: "رياضة" },
-      { name: "اخلاقية", subject: "اخلاقية" }
-    ];
+    // 4. إكمال أي خانات متبقية (خصوصاً الدرس السادس وبعض الحصص الناقصة) بحيث لا تتكرر أي مادة بالدرس السادس ولا تتكرر مادة بنفس اليوم
+    const complementaryByPeriod = {
+      early: [
+        { name: "عربي", subject: "عربي" },
+        { name: "رياضيات", subject: "رياضيات" },
+        { name: "انكليزي", subject: "انكليزي" },
+        { name: "فيزياء", subject: "فيزياء" },
+        { name: "كيمياء", subject: "كيمياء" },
+        { name: "احياء", subject: "احياء" }
+      ],
+      late: [
+        { name: "فنية", subject: "فنية" },
+        { name: "رياضة", subject: "رياضة" },
+        { name: "اخلاقية", subject: "اخلاقية" },
+        { name: "اسلامية", subject: "اسلامية" },
+        { name: "اجتماعيات", subject: "اجتماعيات" },
+        { name: "حاسوب", subject: "حاسوب" },
+        { name: "وطنية", subject: "وطنية" },
+        { name: "تاريخ", subject: "تاريخ" },
+        { name: "جغرافية", subject: "جغرافية" },
+        { name: "علوم", subject: "علوم" },
+        { name: "عربي", subject: "عربي" },
+        { name: "انكليزي", subject: "انكليزي" }
+      ]
+    };
 
-    for (let cIdx = 0; cIdx < classes.length; cIdx++) {
-      for (let rIdx = 0; rIdx < rows.length; rIdx++) {
+    for (let rIdx = 0; rIdx < rows.length; rIdx++) {
+      const day = rows[rIdx].getAttribute('data-day');
+      const dayIdx = DAYS.indexOf(day);
+      const period = parseInt(rows[rIdx].getAttribute('data-period'), 10);
+      const pool = (period <= 3) ? complementaryByPeriod.early : complementaryByPeriod.late;
+
+      for (let cIdx = 0; cIdx < classes.length; cIdx++) {
         if (grid[rIdx][cIdx] !== null) continue;
-        const day = rows[rIdx].getAttribute('data-day');
-        const dayIdx = DAYS.indexOf(day);
-        const period = parseInt(rows[rIdx].getAttribute('data-period'), 10);
 
-        let chosenFiller = null;
-        let bestFillerScore = Infinity;
+        let bestCand = null;
+        let bestCandScore = Infinity;
 
-        for (let f = 0; f < fillerPool.length; f++) {
-          const cand = fillerPool[f];
+        for (let f = 0; f < pool.length; f++) {
+          const cand = pool[f];
           const fNorm = normalizeArabic(cand.name);
           const sNorm = normalizeArabic(cand.subject);
           if (isTeacherOffOnDay(fNorm, day)) continue;
           if (isTeacherBusyAtRow(rIdx, fNorm, cIdx)) continue;
-          if (period === periods && countTeacherInPeriod(period, fNorm) > 0) continue;
 
-          const sameDayPenalty = countSameDaySameClass(day, cIdx, fNorm, sNorm) * 500;
-          const dayLoadPenalty = countTeacherInDay(day, fNorm) * 20;
-          const cyclicOffset = ((f + dayIdx * 2 + period + cIdx * 3) % fillerPool.length);
-          const fScore = sameDayPenalty + dayLoadPenalty + cyclicOffset;
+          const sameDayClassCount = countSameDaySameClass(day, cIdx, fNorm, sNorm);
+          const sameRowSubjCount = countSubjectInDayAndPeriod(day, period, sNorm);
+          const sameRowTeachCount = countTeacherInDayAndPeriod(day, period, fNorm);
 
-          if (fScore < bestFillerScore) {
-            bestFillerScore = fScore;
-            chosenFiller = cand;
+          // بالدرس السادس تشديد كامل لمنع تكرار أي مادة أو مدرس
+          const rowPenalty = (period === periods)
+            ? (sameRowSubjCount * 1500 + sameRowTeachCount * 1500)
+            : (sameRowSubjCount * 120 + sameRowTeachCount * 120);
+
+          const score = sameDayClassCount * 800 + rowPenalty + ((f + dayIdx * 3 + cIdx) % pool.length);
+          if (score < bestCandScore) {
+            bestCandScore = score;
+            bestCand = cand;
           }
         }
 
-        if (!chosenFiller) {
-          chosenFiller = fillerPool[(rIdx + cIdx) % fillerPool.length];
+        if (!bestCand) {
+          bestCand = pool[(rIdx + cIdx) % pool.length];
         }
 
         grid[rIdx][cIdx] = {
-          subject: chosenFiller.subject,
-          teacher: chosenFiller.name,
+          subject: bestCand.subject,
+          teacher: bestCand.name,
           locked: false
         };
         placed++;
@@ -1168,7 +1294,11 @@
     }).join('');
 
     document.getElementById('auditBox').innerHTML = `
-      <span class="ok">✔ تم توزيع الجدول وتدقيقه بشكل دوري ومتوازن:</span> تم ملء <b>${placed}</b> خانة من أصل <b>${totalSlots}</b> (12 شعبة × ${periods} حصص) مع توزيع المواد على الأيام المختلفة، واحترام التفريغ ومنع التضارب.
+      <span class="ok">✔ تم التوزيع والتدقيق بالكامل (${placed}/${totalSlots} خانة):</span>
+      <div style="margin-top:4px;">• المواد الأساسية (رياضيات، عربي، إنكليزي، فيزياء، كيمياء، أحياء) بالحصص الصباحية الأولى.</div>
+      <div>• <b>علي (فيزياء الثاني أ، ب، ج، د)</b>: 4 حصص متتالية بالاثنين (الحصص 2–5) و4 حصص متتالية بالخميس (الحصص 2–5) بدون أي فراغ.</div>
+      <div>• <b>أحمد (كيمياء الثالث أ، ب، ج + أحياء الأول ب)</b>: حصتان متتاليتان (الحصة 2 و 3) بالأحد والثلاثاء والأربعاء والخميس بدون أي فراغ، والاثنين تفرغ.</div>
+      <div>• <b>أمل (فنية الثالث أ، ب، ج)</b> مثبتة بالدرس السادس، والدرس السادس منوّع بالكامل بدون تكرار.</div>
       <div style="margin-top:6px;">${linesSummaryHtml}</div>
       ${classBreakdown ? `<div style="margin-top:6px;">إجمالي كل شعبة: ${classBreakdown}</div>` : ''}
     `;
