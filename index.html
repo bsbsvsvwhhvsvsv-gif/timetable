@@ -537,7 +537,7 @@
   <section class="card">
     <h2 class="card-title">
       <span>🎨 شكل الجدول والألوان</span>
-      <span class="save-pill" id="saveStatusPill">✓ الحفظ التلقائي مفعّل</span>
+      <span class="save-pill" id="saveStatusPill">✓ الجدول مملي ومحفوظ تلقائياً</span>
     </h2>
     <div class="field">
       <label>اختر شكل الجدول:</label>
@@ -564,7 +564,7 @@
   </section>
 
   <section class="card">
-    <h2 class="card-title">🧠 الذكاء الاصطناعي والترتيب والتدقيق</h2>
+    <h2 class="card-title">🧠 إعدادات الجدول والحصص (مملي مسبقاً)</h2>
     <div class="grid-3">
       <div class="field">
         <label>اسم المدرسة:</label>
@@ -572,7 +572,7 @@
       </div>
       <div class="field">
         <label>عدد الحصص اليومية:</label>
-        <select id="periodsInput" onchange="saveAllState()">
+        <select id="periodsInput" onchange="rebuildPreFilledSchedule()">
           <option value="5">5 حصص</option>
           <option value="6" selected>6 حصص</option>
           <option value="7">7 حصص</option>
@@ -643,18 +643,17 @@
 امل فنية الثالث أ و ب و ج 6 حصة
 امل فنية الاول ج 1 حصة</textarea>
       <div class="hint-note">
-        تعبئة تلقائية كاملة (360/360) وتوزيع متوازن بلا ضغط أو تكرار نفس المادة بنفس اليوم للشعبة، مع توزيع الدرس السادس متنوع وحفظ تلقائي للتعديلات.
+        الجدول مملي وجاهز مسبقاً من لحظة فتح الموقع، ويمكنك التعديل المباشر على أي خانة وسيُحفظ تلقائياً.
       </div>
     </div>
 
     <div class="actions">
-      <button type="button" class="btn btn-gold" onclick="buildCleanBlank()">✨ إنشاء جدول فارغ نظيف</button>
-      <button type="button" class="btn btn-green" onclick="generateAuditedSchedule()">⚡ إنشاء وتدقيق الجدول بالذكاء الاصطناعي</button>
+      <button type="button" class="btn btn-gold" onclick="rebuildPreFilledSchedule()">⚡ إعادة ملء الجدول بالكامل</button>
       <button type="button" class="btn btn-soft" onclick="resetSavedData()">🔄 استعادة الافتراضي</button>
     </div>
 
     <div id="auditBox" class="audit-box">
-      جاهز: جاري التحميل والتعبئة التلقائية للجدول الكامل...
+      الجدول مملي بالكامل وجاهز.
     </div>
   </section>
 
@@ -694,7 +693,7 @@
 
 <script>
   const AUTH_KEY = "urwa_auth_ok_v1";
-  const STATE_KEY = "urwa_schedule_state_v3";
+  const STATE_KEY = "urwa_schedule_prefilled_v5";
 
   const DAYS = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس"];
   const KNOWN_SUBJECTS = [
@@ -712,7 +711,10 @@
       gate.classList.add('hidden');
     } else {
       gate.classList.remove('hidden');
-      setTimeout(() => document.getElementById('authPassInput').focus(), 60);
+      setTimeout(() => {
+        const inp = document.getElementById('authPassInput');
+        if (inp) inp.focus();
+      }, 60);
     }
   }
 
@@ -901,13 +903,6 @@
     document.getElementById('outBody').innerHTML = body;
   }
 
-  function buildCleanBlank() {
-    renderEmptyGrid();
-    document.getElementById('auditBox').innerHTML =
-      `<span class="ok">✔ تم إنشاء جدول فارغ نظيف بالكامل</span> بدون أي أخطاء أو بيانات سابقة.`;
-    saveAllState();
-  }
-
   function parseTeachersFromText(raw, allClasses, footerOffDays) {
     const cleanedRaw = sanitizeInputText(raw);
     const lines = cleanedRaw.split(/\n+/).map(l => l.trim()).filter(Boolean);
@@ -978,23 +973,15 @@
     return items;
   }
 
-  function generateAuditedSchedule() {
-    renderEmptyGrid();
-    const text = (document.getElementById('aiDetailsInput').value || "").trim();
-    const footerText = (document.getElementById('footerInput').value || "").trim();
-    const classes = getClasses();
-    const periods = getPeriods();
-    const footerOffDays = parseFooterOffDays(footerText);
-    const rules = parseTeachersFromText(text, classes, footerOffDays);
-
-    const rows = Array.from(document.querySelectorAll('#outBody tr'));
-    const totalSlots = rows.length * classes.length;
-
-    const grid = rows.map(() => classes.map(() => null));
+  function prepareAndPlanSchedule(rules, footerOffDays, classes, periods) {
+    const totalRows = DAYS.length * periods;
+    const planGrid = Array.from({ length: totalRows }, () => classes.map(() => null));
     const summaryPerClass = {};
     const lineReports = [];
 
     const getRowIndex = (dayIdx, periodNum) => dayIdx * periods + (periodNum - 1);
+    const getDayAtRow = (rIdx) => DAYS[Math.floor(rIdx / periods)];
+    const getPeriodAtRow = (rIdx) => (rIdx % periods) + 1;
 
     const isTeacherOffOnDay = (teacherNorm, dayStr) => {
       const offSet = footerOffDays[teacherNorm];
@@ -1004,16 +991,16 @@
     const isTeacherBusyAtRow = (rIdx, teacherNorm, excludeCIdx = -1) => {
       for (let c = 0; c < classes.length; c++) {
         if (c === excludeCIdx) continue;
-        const cell = grid[rIdx][c];
+        const cell = planGrid[rIdx][c];
         if (cell && normalizeArabic(cell.teacher) === teacherNorm) return true;
       }
       return false;
     };
 
     const hasSubjectInDayForClass = (dayStr, cIdx, subjNorm) => {
-      for (let rIdx = 0; rIdx < rows.length; rIdx++) {
-        if (rows[rIdx].getAttribute('data-day') !== dayStr) continue;
-        const cell = grid[rIdx][cIdx];
+      for (let rIdx = 0; rIdx < totalRows; rIdx++) {
+        if (getDayAtRow(rIdx) !== dayStr) continue;
+        const cell = planGrid[rIdx][cIdx];
         if (cell && normalizeArabic(cell.subject) === subjNorm) return true;
       }
       return false;
@@ -1025,7 +1012,7 @@
       const rIdx = getRowIndex(dIdx, periodNum);
       let cnt = 0;
       for (let c = 0; c < classes.length; c++) {
-        const cell = grid[rIdx][c];
+        const cell = planGrid[rIdx][c];
         if (cell && normalizeArabic(cell.subject) === subjNorm) cnt++;
       }
       return cnt;
@@ -1037,7 +1024,7 @@
       const rIdx = getRowIndex(dIdx, periodNum);
       let cnt = 0;
       for (let c = 0; c < classes.length; c++) {
-        const cell = grid[rIdx][c];
+        const cell = planGrid[rIdx][c];
         if (cell && normalizeArabic(cell.teacher) === teacherNorm) cnt++;
       }
       return cnt;
@@ -1045,22 +1032,22 @@
 
     const countTeacherInDay = (dayStr, teacherNorm) => {
       let cnt = 0;
-      for (let rIdx = 0; rIdx < rows.length; rIdx++) {
-        if (rows[rIdx].getAttribute('data-day') !== dayStr) continue;
+      for (let rIdx = 0; rIdx < totalRows; rIdx++) {
+        if (getDayAtRow(rIdx) !== dayStr) continue;
         for (let c = 0; c < classes.length; c++) {
-          const cell = grid[rIdx][c];
+          const cell = planGrid[rIdx][c];
           if (cell && normalizeArabic(cell.teacher) === teacherNorm) cnt++;
         }
       }
       return cnt;
     };
 
-    const canPlaceStrictly = (rIdx, cIdx, rule, allowSameDaySubj = false) => {
-      const day = rows[rIdx].getAttribute('data-day');
+    const canPlaceInPlan = (rIdx, cIdx, rule, allowSameDaySubj = false) => {
+      const day = getDayAtRow(rIdx);
       const tNorm = normalizeArabic(rule.name);
       const sNorm = normalizeArabic(rule.subject);
 
-      if (grid[rIdx][cIdx] !== null) return false;
+      if (planGrid[rIdx][cIdx] !== null) return false;
       if (rule.allowedClassIndices.indexOf(cIdx) === -1) return false;
       if (rule.offDays.indexOf(day) !== -1 || isTeacherOffOnDay(tNorm, day)) return false;
       if (isTeacherBusyAtRow(rIdx, tNorm, cIdx)) return false;
@@ -1069,8 +1056,8 @@
     };
 
     let placed = 0;
-    const placeCell = (rIdx, cIdx, rule, locked = false, lineState = null) => {
-      grid[rIdx][cIdx] = {
+    const placeInPlan = (rIdx, cIdx, rule, locked = false, lineState = null) => {
+      planGrid[rIdx][cIdx] = {
         subject: rule.subject,
         teacher: rule.name,
         locked
@@ -1135,7 +1122,6 @@
       });
     });
 
-    // 1. بلوكات متصلة لعلي وأحمد بدون فراغ وباحترام التفريغ
     const aliTasks = tasks.filter(t => normalizeArabic(t.rule.name) === "علي");
     const aliDays = [1, 4];
     const aliStartPeriod = 2;
@@ -1155,8 +1141,8 @@
           if (!task) return;
           const pNum = Math.min(periods - 1, aliStartPeriod + step);
           const rIdx = getRowIndex(dIdx, pNum);
-          if (canPlaceStrictly(rIdx, cIdx, task.rule)) {
-            placeCell(rIdx, cIdx, task.rule, true, task.lineState);
+          if (canPlaceInPlan(rIdx, cIdx, task.rule)) {
+            placeInPlan(rIdx, cIdx, task.rule, true, task.lineState);
             step++;
           }
         });
@@ -1179,14 +1165,13 @@
           if (!task) return;
           const pNum = 2 + offset;
           const rIdx = getRowIndex(dIdx, pNum);
-          if (canPlaceStrictly(rIdx, task.cIdx, task.rule)) {
-            placeCell(rIdx, cIdx, task.rule, true, task.lineState);
+          if (canPlaceInPlan(rIdx, task.cIdx, task.rule)) {
+            placeInPlan(rIdx, cIdx, task.rule, true, task.lineState);
           }
         });
       });
     }
 
-    // 2. توزيع متوازن للمواد (الأساسية بالحصص الأولى والبقية لاحقاً) ومنع التكرار في نفس اليوم للشعبة
     const remainingTasks = tasks.filter(t => {
       const tNorm = normalizeArabic(t.rule.name);
       return tNorm !== "علي" && tNorm !== "احمد";
@@ -1210,12 +1195,12 @@
       let bestRowIdx = -1;
       let bestScore = Infinity;
 
-      rows.forEach((row, rIdx) => {
-        if (!canPlaceStrictly(rIdx, task.cIdx, task.rule, false)) return;
+      for (let rIdx = 0; rIdx < totalRows; rIdx++) {
+        if (!canPlaceInPlan(rIdx, task.cIdx, task.rule, false)) continue;
 
-        const day = row.getAttribute('data-day');
+        const day = getDayAtRow(rIdx);
         const dayIdx = DAYS.indexOf(day);
-        const period = parseInt(row.getAttribute('data-period'), 10);
+        const period = getPeriodAtRow(rIdx);
 
         let score = 0;
         const desiredDayIdx = (task.kIndex + task.clsOrder + task.ruleIdx) % DAYS.length;
@@ -1242,16 +1227,15 @@
           bestScore = score;
           bestRowIdx = rIdx;
         }
-      });
+      }
 
       if (bestRowIdx !== -1) {
-        placeCell(bestRowIdx, task.cIdx, task.rule, false, task.lineState);
+        placeInPlan(bestRowIdx, task.cIdx, task.rule, false, task.lineState);
       } else {
         unplacedTasks.push(task);
       }
     });
 
-    // 3. توزيع الدروس السادسة المقتطعة على مدرسات المواد المناسبة لكل شعبة بدون تكرار نفس المادة بنفس اليوم
     if (periods >= 6) {
       for (let cIdx = 0; cIdx < classes.length; cIdx++) {
         const neededSixth = sixthReallocatedPerClass[cIdx] || 0;
@@ -1266,13 +1250,13 @@
         for (let dIdx = 0; dIdx < DAYS.length && assigned < neededSixth; dIdx++) {
           const day = DAYS[dIdx];
           const rIdx = getRowIndex(dIdx, periods);
-          if (grid[rIdx][cIdx] !== null) continue;
+          if (planGrid[rIdx][cIdx] !== null) continue;
 
           let chosen = null;
           let chosenScore = Infinity;
 
           sixthCandidates.forEach((cand, idx) => {
-            if (!canPlaceStrictly(rIdx, cIdx, cand, false)) return;
+            if (!canPlaceInPlan(rIdx, cIdx, cand, false)) return;
             const cNorm = normalizeArabic(cand.name);
             const sNorm = normalizeArabic(cand.subject);
             const sameSubjInSixth = countSubjectInDayAndPeriod(day, periods, sNorm);
@@ -1286,30 +1270,29 @@
           });
 
           if (chosen) {
-            placeCell(rIdx, cIdx, chosen, false, null);
+            placeInPlan(rIdx, cIdx, chosen, false, null);
             assigned++;
           }
         }
       }
     }
 
-    // 4. إكمال أي حصص لم تجد مكاناً في التمريرة الأولى
     unplacedTasks.forEach(task => {
       const tNorm = normalizeArabic(task.rule.name);
       let placedNow = false;
 
-      for (let rIdx = 0; rIdx < rows.length; rIdx++) {
-        if (canPlaceStrictly(rIdx, task.cIdx, task.rule, false)) {
-          placeCell(rIdx, task.cIdx, task.rule, false, task.lineState);
+      for (let rIdx = 0; rIdx < totalRows; rIdx++) {
+        if (canPlaceInPlan(rIdx, task.cIdx, task.rule, false)) {
+          placeInPlan(rIdx, task.cIdx, task.rule, false, task.lineState);
           placedNow = true;
           break;
         }
       }
 
       if (!placedNow) {
-        for (let rIdx = 0; rIdx < rows.length; rIdx++) {
-          if (canPlaceStrictly(rIdx, task.cIdx, task.rule, true)) {
-            placeCell(rIdx, task.cIdx, task.rule, false, task.lineState);
+        for (let rIdx = 0; rIdx < totalRows; rIdx++) {
+          if (canPlaceInPlan(rIdx, task.cIdx, task.rule, true)) {
+            placeInPlan(rIdx, task.cIdx, task.rule, false, task.lineState);
             placedNow = true;
             break;
           }
@@ -1317,10 +1300,10 @@
       }
 
       if (!placedNow) {
-        for (let rIdx = 0; rIdx < rows.length; rIdx++) {
-          const day = rows[rIdx].getAttribute('data-day');
-          if (grid[rIdx][task.cIdx] === null && !isTeacherBusyAtRow(rIdx, tNorm, task.cIdx) && !isTeacherOffOnDay(tNorm, day)) {
-            placeCell(rIdx, task.cIdx, task.rule, false, task.lineState);
+        for (let rIdx = 0; rIdx < totalRows; rIdx++) {
+          const day = getDayAtRow(rIdx);
+          if (planGrid[rIdx][task.cIdx] === null && !isTeacherBusyAtRow(rIdx, tNorm, task.cIdx) && !isTeacherOffOnDay(tNorm, day)) {
+            placeInPlan(rIdx, task.cIdx, task.rule, false, task.lineState);
             placedNow = true;
             break;
           }
@@ -1328,16 +1311,15 @@
       }
     });
 
-    // 5. ملء أي خانة متبقية لضمان اكتمال الجدول (360/360) بدون نقص أو ضغط
-    for (let rIdx = 0; rIdx < rows.length; rIdx++) {
-      const day = rows[rIdx].getAttribute('data-day');
+    for (let rIdx = 0; rIdx < totalRows; rIdx++) {
+      const day = getDayAtRow(rIdx);
       const dayIdx = DAYS.indexOf(day);
-      const period = parseInt(rows[rIdx].getAttribute('data-period'), 10);
+      const period = getPeriodAtRow(rIdx);
 
       for (let cIdx = 0; cIdx < classes.length; cIdx++) {
-        if (grid[rIdx][cIdx] !== null) continue;
+        if (planGrid[rIdx][cIdx] !== null) continue;
 
-        let candidates = rules.filter(r => canPlaceStrictly(rIdx, cIdx, r, false));
+        let candidates = rules.filter(r => canPlaceInPlan(rIdx, cIdx, r, false));
         if (!candidates.length) {
           candidates = rules.filter(r => {
             const tNorm = normalizeArabic(r.name);
@@ -1371,12 +1353,11 @@
         });
 
         if (bestRule) {
-          placeCell(rIdx, cIdx, bestRule, false, null);
+          placeInPlan(rIdx, cIdx, bestRule, false, null);
         }
       }
     }
 
-    // 6. موازنة حصص كل مدرس/شعبة داخل التقرير والجدول بحيث لا تظهر أي حصة منقوصة
     lineReports.forEach(ls => {
       ls.rule.allowedClassIndices.forEach(cIdx => {
         const req = ls.perClassQuota[cIdx] || 0;
@@ -1384,11 +1365,11 @@
         if (got < req) {
           const diff = req - got;
           let added = 0;
-          for (let rIdx = 0; rIdx < rows.length && added < diff; rIdx++) {
-            const cell = grid[rIdx][cIdx];
+          for (let rIdx = 0; rIdx < totalRows && added < diff; rIdx++) {
+            const cell = planGrid[rIdx][cIdx];
             if (!cell) continue;
             const tNorm = normalizeArabic(ls.rule.name);
-            const day = rows[rIdx].getAttribute('data-day');
+            const day = getDayAtRow(rIdx);
             const sNorm = normalizeArabic(ls.rule.subject);
             if (
               normalizeArabic(cell.teacher) !== tNorm &&
@@ -1397,7 +1378,7 @@
               ls.rule.offDays.indexOf(day) === -1 &&
               !hasSubjectInDayForClass(day, cIdx, sNorm)
             ) {
-              grid[rIdx][cIdx] = {
+              planGrid[rIdx][cIdx] = {
                 subject: ls.rule.subject,
                 teacher: ls.rule.name,
                 locked: false
@@ -1410,9 +1391,30 @@
       });
     });
 
+    return {
+      planGrid,
+      placed,
+      totalSlots,
+      summaryPerClass,
+      lineReports
+    };
+  }
+
+  function rebuildPreFilledSchedule() {
+    renderEmptyGrid();
+    const text = (document.getElementById('aiDetailsInput').value || "").trim();
+    const footerText = (document.getElementById('footerInput').value || "").trim();
+    const classes = getClasses();
+    const periods = getPeriods();
+    const footerOffDays = parseFooterOffDays(footerText);
+    const rules = parseTeachersFromText(text, classes, footerOffDays);
+
+    const prepared = prepareAndPlanSchedule(rules, footerOffDays, classes, periods);
+    const rows = Array.from(document.querySelectorAll('#outBody tr'));
+
     rows.forEach((row, rIdx) => {
       for (let cIdx = 0; cIdx < classes.length; cIdx++) {
-        const cell = grid[rIdx][cIdx];
+        const cell = prepared.planGrid[rIdx]?.[cIdx];
         const tdSubj = row.querySelector(`.c-subj[data-c="${cIdx}"]`);
         const tdTeach = row.querySelector(`.c-teach[data-c="${cIdx}"]`);
         if (tdSubj && tdTeach && cell) {
@@ -1422,11 +1424,11 @@
       }
     });
 
-    const classBreakdown = Object.keys(summaryPerClass)
-      .map(k => `<b>${esc(k)}</b>: ${summaryPerClass[k]}`)
+    const classBreakdown = Object.keys(prepared.summaryPerClass)
+      .map(k => `<b>${esc(k)}</b>: ${prepared.summaryPerClass[k]}`)
       .join(' | ');
 
-    const linesSummaryHtml = lineReports.map(ls => {
+    const linesSummaryHtml = prepared.lineReports.map(ls => {
       if (!ls.rule.allowedClassIndices.length) {
         return `<div>• <b>${esc(ls.rule.name)} - ${esc(ls.rule.subject)}</b>: لم تتطابق أي شعبة.</div>`;
       }
@@ -1440,14 +1442,18 @@
     }).join('');
 
     document.getElementById('auditBox').innerHTML = `
-      <span class="ok">✔ تم التوزيع والتدقيق (${placed}/${totalSlots} خانة):</span>
-      <div style="margin-top:4px;">• تعبئة تلقائية كاملة وحل مشكلة الضغط وتوزيع الدرس السادس متنوع وبلا تكرار نفس المادة بنفس اليوم.</div>
-      <div>• حصص علي وأحمد متصلة بلا فراغ، وكل التعديلات تُحفظ تلقائياً.</div>
+      <span class="ok">✔ الجدول مملي بالكامل مسبقاً (${prepared.placed}/${prepared.totalSlots} خانة):</span>
+      <div style="margin-top:4px;">• مرتب وموزّع مسبقاً قبل العرض، مع توزيع متنوع للدرس السادس وحفظ تلقائي لأي تعديل.</div>
       <div style="margin-top:6px;">${linesSummaryHtml}</div>
       ${classBreakdown ? `<div style="margin-top:6px;">إجمالي كل شعبة: ${classBreakdown}</div>` : ''}
     `;
 
     saveAllState();
+  }
+
+  function hasAnyFilledCell() {
+    const cells = Array.from(document.querySelectorAll('#outBody td.c-subj, #outBody td.c-teach'));
+    return cells.some(td => (td.textContent || "").trim().length > 0);
   }
 
   function saveAllState() {
@@ -1487,7 +1493,7 @@
       const raw = localStorage.getItem(STATE_KEY);
       if (!raw) return false;
       const state = JSON.parse(raw);
-      if (!state) return false;
+      if (!state || !Array.isArray(state.cells) || !state.cells.length) return false;
 
       if (state.shape) document.getElementById('shapeSelect').value = state.shape;
       if (typeof state.school === "string") document.getElementById('schoolInput').value = state.school;
@@ -1499,21 +1505,23 @@
       applyShapeOnly();
       renderEmptyGrid();
 
-      if (Array.isArray(state.cells)) {
-        const domRows = Array.from(document.querySelectorAll('#outBody tr'));
-        state.cells.forEach(savedRow => {
-          const targetRow = domRows.find(r =>
-            r.getAttribute('data-day') === savedRow.day &&
-            r.getAttribute('data-period') === String(savedRow.period)
-          );
-          if (!targetRow || !Array.isArray(savedRow.rowCells)) return;
-          savedRow.rowCells.forEach((cObj, cIdx) => {
-            const tdS = targetRow.querySelector(`.c-subj[data-c="${cIdx}"]`);
-            const tdT = targetRow.querySelector(`.c-teach[data-c="${cIdx}"]`);
-            if (tdS) tdS.textContent = cObj.s || "";
-            if (tdT) tdT.textContent = cObj.t || "";
-          });
+      const domRows = Array.from(document.querySelectorAll('#outBody tr'));
+      state.cells.forEach(savedRow => {
+        const targetRow = domRows.find(r =>
+          r.getAttribute('data-day') === savedRow.day &&
+          r.getAttribute('data-period') === String(savedRow.period)
+        );
+        if (!targetRow || !Array.isArray(savedRow.rowCells)) return;
+        savedRow.rowCells.forEach((cObj, cIdx) => {
+          const tdS = targetRow.querySelector(`.c-subj[data-c="${cIdx}"]`);
+          const tdT = targetRow.querySelector(`.c-teach[data-c="${cIdx}"]`);
+          if (tdS) tdS.textContent = cObj.s || "";
+          if (tdT) tdT.textContent = cObj.t || "";
         });
+      });
+
+      if (!hasAnyFilledCell()) {
+        return false;
       }
 
       if (state.auditHtml) {
@@ -1527,7 +1535,7 @@
 
   function resetSavedData() {
     localStorage.removeItem(STATE_KEY);
-    location.reload();
+    rebuildPreFilledSchedule();
   }
 
   function exportSelectedFormat() {
@@ -1728,10 +1736,18 @@
     }
   }
 
-  initAuth();
-  applyShapeOnly();
-  if (!loadSavedState()) {
-    generateAuditedSchedule();
+  function bootScheduleApp() {
+    initAuth();
+    applyShapeOnly();
+    if (!loadSavedState()) {
+      rebuildPreFilledSchedule();
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bootScheduleApp);
+  } else {
+    bootScheduleApp();
   }
 </script>
 </body>
