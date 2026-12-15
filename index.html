@@ -33,77 +33,6 @@
       color: var(--text-main);
     }
 
-    /* شاشة تسجيل الدخول لأول مرة */
-    #authGate {
-      position: fixed;
-      inset: 0;
-      z-index: 9999;
-      background: radial-gradient(circle at top, #172554 0%, #090d16 68%);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 18px;
-    }
-    #authGate.hidden {
-      display: none;
-    }
-    .auth-box {
-      width: 100%;
-      max-width: 420px;
-      background: rgba(17, 24, 39, 0.96);
-      border: 1px solid #334155;
-      border-radius: 20px;
-      padding: 26px 22px;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
-      text-align: center;
-    }
-    .auth-badge {
-      display: inline-block;
-      background: rgba(234, 179, 8, 0.14);
-      color: var(--accent);
-      border: 1px solid rgba(234, 179, 8, 0.35);
-      padding: 5px 12px;
-      border-radius: 999px;
-      font-size: 0.78rem;
-      font-weight: 800;
-      margin-bottom: 12px;
-    }
-    .auth-title {
-      margin: 0 0 6px;
-      font-size: 1.25rem;
-      font-weight: 800;
-      color: #fff;
-    }
-    .auth-sub {
-      margin: 0 0 18px;
-      font-size: 0.85rem;
-      color: #94a3b8;
-      line-height: 1.5;
-    }
-    .auth-input {
-      width: 100%;
-      background: #0b1120;
-      color: #fff;
-      border: 1.5px solid #334155;
-      border-radius: 12px;
-      padding: 12px 14px;
-      font-size: 1rem;
-      text-align: center;
-      letter-spacing: 2px;
-      outline: none;
-      margin-bottom: 12px;
-    }
-    .auth-input:focus {
-      border-color: var(--accent);
-    }
-    .auth-err {
-      min-height: 20px;
-      font-size: 0.82rem;
-      color: #fb7185;
-      font-weight: 700;
-      margin-bottom: 10px;
-    }
-
     .page {
       max-width: 1420px;
       margin: 0 auto;
@@ -424,7 +353,6 @@
         padding: 0 !important;
         background: #fff !important;
       }
-      #authGate { display: none !important; }
       .page {
         display: block !important;
         width: 100% !important;
@@ -521,17 +449,6 @@
 </head>
 <body>
 
-<div id="authGate">
-  <form class="auth-box" onsubmit="handleAuthSubmit(event)">
-    <div class="auth-badge">مدرسة العروة الوثقى</div>
-    <h1 class="auth-title">تسجيل الدخول</h1>
-    <p class="auth-sub">أدخل كلمة السر للمتابعة لأول مرة</p>
-    <input id="authPassInput" class="auth-input" type="password" placeholder="كلمة السر" autocomplete="off" required />
-    <div id="authErr" class="auth-err"></div>
-    <button type="submit" class="btn btn-gold" style="width:100%;">دخول إلى النظام</button>
-  </form>
-</div>
-
 <div class="page">
 
   <section class="card">
@@ -572,7 +489,7 @@
       </div>
       <div class="field">
         <label>عدد الحصص اليومية:</label>
-        <select id="periodsInput" onchange="saveAllState()">
+        <select id="periodsInput" onchange="generateAuditedSchedule()">
           <option value="5">5 حصص</option>
           <option value="6" selected>6 حصص</option>
           <option value="7">7 حصص</option>
@@ -643,7 +560,7 @@
 امل فنية الثالث أ و ب و ج 6 حصة
 امل فنية الاول ج 1 حصة</textarea>
       <div class="hint-note">
-        الجدول يُملأ تلقائياً بالكامل من أول فتح للموقع، ويمكنك الضغط على الزر لإعادة التوزيع والتدقيق أو تعديل أي خانة مباشرة وحفظها تلقائياً.
+        يُملأ الجدول تلقائياً حسب الموجود بالكامل (360/360) مع احترام التفريغ وتوزيع الدرس السادس وبلا تكرار نفس المادة بنفس اليوم للشعبة، وكل التعديلات تُحفظ تلقائياً.
       </div>
     </div>
 
@@ -654,7 +571,7 @@
     </div>
 
     <div id="auditBox" class="audit-box">
-      جاهز: جاري تعبئة الجدول تلقائياً...
+      جاهز: جاري تعبئة الجدول تلقائياً حسب الموجود...
     </div>
   </section>
 
@@ -693,8 +610,7 @@
 </div>
 
 <script>
-  const AUTH_KEY = "urwa_auth_ok_v1";
-  const STATE_KEY = "urwa_schedule_state_v6";
+  const STATE_KEY = "urwa_schedule_clean_no_pass_v1";
 
   const DAYS = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس"];
   const KNOWN_SUBJECTS = [
@@ -706,42 +622,10 @@
   const SIXTH_SOURCE_THIRD = new Set(["انكليزي", "عربي", "اجتماعيات"]);
   const SIXTH_TARGET_SUBJECTS = new Set(["اجتماعيات", "فنيه", "رياضه", "اخلاقيه", "اسلاميه"]);
 
-  function initAuth() {
-    const gate = document.getElementById('authGate');
-    if (!gate) return;
-    if (localStorage.getItem(AUTH_KEY) === "1") {
-      gate.classList.add('hidden');
-    } else {
-      gate.classList.remove('hidden');
-      setTimeout(() => {
-        const inp = document.getElementById('authPassInput');
-        if (inp) inp.focus();
-      }, 60);
-    }
-  }
-
-  function handleAuthSubmit(e) {
-    if (e && e.preventDefault) e.preventDefault();
-    const input = document.getElementById('authPassInput');
-    const errEl = document.getElementById('authErr');
-    const val = ((input && input.value) || "").trim();
-    if (val === "A" || val === "a") {
-      localStorage.setItem(AUTH_KEY, "1");
-      if (errEl) errEl.textContent = "";
-      const gate = document.getElementById('authGate');
-      if (gate) gate.classList.add('hidden');
-    } else if (errEl) {
-      errEl.textContent = "كلمة السر غير صحيحة";
-      if (input && input.select) input.select();
-    }
-  }
-
   function applyShapeOnly() {
     const sel = document.getElementById('shapeSelect');
     const sheet = document.getElementById('scheduleSheet');
-    if (sel && sheet) {
-      sheet.className = sel.value;
-    }
+    if (sel && sheet) sheet.className = sel.value;
   }
 
   function esc(str) {
@@ -1761,7 +1645,6 @@
     if (resetBtn) resetBtn.onclick = resetSavedData;
     if (exportBtn) exportBtn.onclick = exportSelectedFormat;
 
-    initAuth();
     applyShapeOnly();
     if (!loadSavedState()) {
       generateAuditedSchedule();
